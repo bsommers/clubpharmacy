@@ -155,6 +155,12 @@ export function createHud() {
       const bx = 160 + i * 18; ctx.fillStyle = '#f4f4f0'; ctx.fillRect(bx, 84, 13, 18); ctx.fillStyle = RED; ctx.fillRect(bx, 84, 13, 5);
       ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.strokeRect(bx, 84, 13, 18);
     }
+    // the next bag being filled by the pharmacy auto-refill: an outline that fills from the bottom
+    if ((P.refill01 ?? 0) > 0 && (P.bags ?? 0) < 9) {
+      const bx = 160 + (P.bags ?? 0) * 18, fh = Math.round(18 * P.refill01);
+      ctx.fillStyle = '#f4f4f088'; ctx.fillRect(bx, 84 + 18 - fh, 13, fh);
+      ctx.lineWidth = 2; ctx.strokeStyle = '#9fe4ff'; ctx.strokeRect(bx, 84, 13, 18);
+    }
     // assist meter with the ally's face
     const m = Math.max(0, Math.min(100, P.meter ?? 0)), full = m >= 100;
     if (P.assistId) portrait(ctx, P.assistId, 124, 108, 24, full ? GOLD : '#7788aa');

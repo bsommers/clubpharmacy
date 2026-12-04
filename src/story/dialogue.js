@@ -22,6 +22,7 @@ export const ENDING = Object.freeze({
 
 export const TIPS = Object.freeze([
   'Patients are not enemies. Throw an Rx bag (RX) to cure them for big points.',
+  'Out of Rx bags? The pharmacy refills one every 5 seconds until you hold 3.',
   'Three quick attacks make a combo. The third hit knocks shoppers down.',
   'Surrounded? SPECIAL spins and clears the crowd, at a small cost to your health.',
   'Change lanes (up/down) to dodge a charging cart. Charges only go straight.',

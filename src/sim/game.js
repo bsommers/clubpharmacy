@@ -46,7 +46,7 @@ export function initState(level, seed = 1, opts = {}) {
     seed, level: lv, levelId: lv.id ?? 'level', length: len, mods, t: 0, ticks: 0, score: 0, outcome: null, lives: HERO.lives, uid: 0, rng: rngCreate(seed), ev: [],
     started: false, ready: false, winPending: false, combo: 0, comboT: 0, banner: null, fx: [], buf: { attack: 0, jump: 0, throw: 0, special: 0, assist: 0 }, prev: {},
     chain: { n: 0, t: 0 }, throwCd: 0, specCd: 0, assists: opts.assists ?? ['super-colby'], assistIdx: 0,
-    p: makeActor({ id: 'ned', x: start.x, z: start.z, hp: HERO.hp, maxHp: HERO.hp, bags: HERO.bags, meter: 0, boost: 0, slow: 0, hitDone: false, atkN: 0, throwDone: false, state: 'idle' }),
+    p: makeActor({ id: 'ned', x: start.x, z: start.z, hp: HERO.hp, maxHp: HERO.hp, bags: HERO.bags, refillT: 0, meter: 0, boost: 0, slow: 0, hitDone: false, atkN: 0, throwDone: false, state: 'idle' }),
     foes: [], allies: [], npcs: [], projs: [], pickups: [], props: [], hazards: [],
     cam: cameraCreate({ length: len, viewW: VIEW_W }), wd: waveCreate(structuredClone(lv.waves ?? [])), tk: tokensCreate(mods.tokens), dlg: dlgCreate(TUNING.dialogueLine),
   };
@@ -298,6 +298,11 @@ function updatePlayer(s, dt, inp) {
   const landed = stepKinematics(P, dt, ENV);
   if (P.boost > 0) P.boost -= dt; if (P.slow > 0) P.slow -= dt;
   if (s.throwCd > 0) s.throwCd -= dt; if (s.specCd > 0) s.specCd -= dt; if (s.chain.t > 0) s.chain.t -= dt;
+  // Pharmacy auto-refill (HERO.refill): never run dry of prescriptions for long.
+  if (P.bags < HERO.refill.reserve) {
+    P.refillT = (P.refillT ?? 0) + dt;
+    if (P.refillT >= HERO.refill.every) { P.refillT = 0; P.bags++; emit(s, 'pickup', { kind: 'pills', refill: true }); }
+  } else P.refillT = 0;
   const spd = HERO.speed * (P.boost > 0 ? HERO.coffeeBoost : 1) * (P.slow > 0 ? HERO.flourSlow : 1);
   const zs = HERO.zSpeed * (P.boost > 0 ? HERO.coffeeBoost : 1) * (P.slow > 0 ? HERO.flourSlow : 1);
   let dx = inp.dx, dz = inp.dz; const len = Math.hypot(dx, dz); if (len > 1) { dx /= len; dz /= len; }
@@ -571,7 +576,7 @@ export function snapshot(s) {
     t: s.t, ticks: s.ticks, levelId: s.levelId, score: s.score, outcome: s.outcome ? { ...s.outcome } : null, lives: s.lives, combo: s.combo,
     banner: s.banner ? { text: s.banner.text, t: s.banner.t } : null,
     cam: { x: r1(s.cam.x), locked: s.cam.locked, go: s.cam.go, lockLo: s.cam.lockLo, lockHi: s.cam.lockHi }, length: s.length,
-    player: { x: r1(P.x), y: r1(P.y), z: r1(P.z), hp: P.hp, maxHp: P.maxHp, face: P.face, state: P.state, pose, phase: ph, flash: P.flash, inv: P.inv, bags: P.bags, meter: P.meter, assistId: s.assists[s.assistIdx % s.assists.length], id: 'ned', speedBoost: P.boost > 0, vy: r1(P.vy), special: s.specCd <= 0, atkN: P.atkN ?? 0 },
+    player: { x: r1(P.x), y: r1(P.y), z: r1(P.z), hp: P.hp, maxHp: P.maxHp, face: P.face, state: P.state, pose, phase: ph, flash: P.flash, inv: P.inv, bags: P.bags, refill01: P.bags < HERO.refill.reserve ? Math.round(((P.refillT ?? 0) / HERO.refill.every) * 100) / 100 : 0, meter: P.meter, assistId: s.assists[s.assistIdx % s.assists.length], id: 'ned', speedBoost: P.boost > 0, vy: r1(P.vy), special: s.specCd <= 0, atkN: P.atkN ?? 0 },
     actors,
     projectiles: s.projs.map((p) => ({ uid: p.uid, kind: p.kind, x: r1(p.x), y: p.y, z: r1(p.z), vx: p.vx, face: p.face, t: p.t, team: p.team })),
     pickups: s.pickups.map((k) => ({ uid: k.uid, kind: k.kind, x: k.x, z: k.z, t: k.t })),

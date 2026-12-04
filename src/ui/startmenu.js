@@ -160,7 +160,8 @@ export function createStartMenu(opts = {}) {
       kids.push(...mainItems());
     } else if (view === 'levels') {
       kids.push(el('h2', { textContent: 'Choose a level' }));
-      for (const id of LEVELS) kids.push(btn(TITLES[id] ?? id, () => opts.onPlay?.(id), id === opts.currentId ? 'primary' : ''));
+      // A grid (2 columns on wide screens) so long level lists fit without scrolling.
+      kids.push(el('div', { class: 'levelgrid' }, ...LEVELS.map((id) => btn(TITLES[id] ?? id, () => opts.onPlay?.(id), id === opts.currentId ? 'primary' : ''))));
       kids.push(back());
     } else if (view === 'controls') {
       kids.push(el('h2', { textContent: 'Controls' }));

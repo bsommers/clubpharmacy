@@ -15,7 +15,7 @@ import { createGame } from './sim/game.js';
 import { createBot } from './sim/autopilot.js';
 import { createRenderer } from './render/renderer.js';
 import { drawTitle } from './render/title.js';
-import { KEYMAP, inputFromActions, unlockedLevels, markCleared, nextLevelId, isLastLevel, unlockedAssists } from './render/progress.js';
+import { KEYMAP, inputFromActions, markCleared, nextLevelId, isLastLevel, unlockedAssists } from './render/progress.js';
 
 const c = document.getElementById('game');
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
@@ -141,11 +141,13 @@ addEventListener('keyup', (e) => { const a = KEYMAP[e.code]; if (a) held.delete(
 addEventListener('blur', () => held.clear());
 c.addEventListener?.('pointerdown', () => { if (game?.outcome && !(menu && menu.isOpen)) advance(); });
 
-// Unlocked levels are listed in the menu; the arrays are mutated in place because the menu captured them at creation.
+// Every department is listed and playable from the start (numbered, cleared ones marked); story order still runs l01 -> l13
+// through "next department". The arrays are mutated in place because the menu captured them at creation.
 const menuLevels = [], menuTitles = {};
 function refreshMenuLevels() {
-  menuLevels.length = 0; menuLevels.push(...unlockedLevels(LEVEL_IDS, settings.cleared));
-  for (const id of LEVEL_IDS) menuTitles[id] = levelMetaOf(id).title ?? id;
+  const cleared = Math.max(0, Math.floor(Number(settings.cleared) || 0));
+  menuLevels.length = 0; menuLevels.push(...LEVEL_IDS);
+  LEVEL_IDS.forEach((id, i) => { menuTitles[id] = `${i + 1}. ${levelMetaOf(id).title ?? id}${i < cleared ? '  (cleared)' : ''}`; });
   menu?.refresh?.();
 }
 refreshMenuLevels();

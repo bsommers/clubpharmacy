@@ -29,6 +29,8 @@ html,body{margin:0;height:100%;background:#000;color:#e8e6f0;font-family:monospa
 #startmenu h1 { margin: 0; color: var(--menu-accent); text-align: center; letter-spacing: 4px; }
 #startmenu h2 { margin: 0 0 4px; color: var(--menu-accent); text-align: center; }
 #startmenu h3 { margin: 6px 0 0; color: var(--menu-accent); font-size: 13px; }
+#startmenu .levelgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 80vw), 1fr)); gap: 8px; width: min(660px, 84vw); }
+#startmenu .levelgrid .mbtn { text-align: left; }
 #startmenu .tag { margin: 0 0 6px; text-align: center; color: var(--menu-muted); font-size: 12px; }
 .mbtn {
   font: inherit; font-size: 15px; color: var(--menu-text); background: transparent; border: 1px solid var(--menu-muted);

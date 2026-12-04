@@ -24,6 +24,16 @@ nav.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px); bac
 nav.top .wrap { display: flex; gap: 18px; align-items: center; height: 54px; overflow-x: auto; white-space: nowrap; }
 nav.top img { height: 30px; width: 30px; } nav.top a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: .92rem; }
 nav.top a:hover { color: var(--carrot); } nav.top .brand { color: var(--text); display: flex; gap: 8px; align-items: center; }
+/* Anchor targets land below the sticky top bar instead of under it. */
+[id] { scroll-margin-top: 70px; }
+/* Narrow screens: the section links wrap onto extra rows (brand on its own row) and the bar scrolls away with the page,
+   so it never runs off the right edge or eats the viewport. */
+@media (max-width: 760px) {
+  nav.top { position: static; }
+  nav.top .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; column-gap: 14px; row-gap: 8px; overflow: visible; white-space: normal; }
+  nav.top .brand { flex-basis: 100%; }
+  [id] { scroll-margin-top: 12px; }
+}
 section { padding: 56px 0 8px; }
 h1, h2, h3 { line-height: 1.15; }
 h2 { font-size: 1.8rem; margin: 0 0 6px; } h2::before { content: "// "; color: var(--carrot); }

@@ -21,6 +21,8 @@ export const HERO = Object.freeze({
   jumpAttack: { dmg: 12, reach: 84, back: 10, depth: 24, knock: true },
   special: { dur: 0.6, hitAt: 0.35, dmg: 14, rx: 125, depth: 46, cost: 8, cooldown: 1.0, inv: 0.75 },
   throw: { dur: 0.25, releaseAt: 0.4, speed: 560, dmg: 8, cooldown: 0.35, kind: 'rx-bag' },
+  // Pharmacy auto-refill: while Ned holds fewer than `reserve` Rx bags, one bag is filled every `every` seconds (pills pickups go to maxBags).
+  refill: { reserve: 3, every: 5 },
   buffer: 0.18, flourSlow: 0.6, coffeeBoost: 1.4,
 });
 

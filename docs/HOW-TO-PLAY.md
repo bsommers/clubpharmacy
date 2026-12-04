@@ -19,8 +19,15 @@ of each level after the boss falls to clear it. You have 3 lives. Lose them all 
 Some shoppers are patients who need their medicine. Throw a prescription bag at a curable patient with C or L. A cured patient calms
 down, walks off happy and counts as beaten. You get bonus points for the "PRESCRIPTION FILLED!" bonus, and your assist meter fills.
 A bag thrown at a shopper who cannot be cured does 8 damage instead, so save your bags for the patients.
+You never run dry for long: whenever you hold fewer than 3 bags, the pharmacy refills one every 5 seconds (the next bag fills in
+next to RX on the HUD). Pills pick-ups add 3 at once, up to 9.
 
 You start with 5 prescription bags and can carry up to 9.
+
+## Departments
+
+All 13 departments are open from the start: pick any of them under **Levels** on the title screen (cleared ones are marked).
+Play starts at the Pharmacy Counter, and STAGE CLEAR takes you on to the next department in story order.
 
 ## Assist allies
 
