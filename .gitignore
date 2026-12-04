@@ -14,3 +14,6 @@ docs/swarm/progress/
 .cursor/
 .opencode/
 .pi/
+
+# user-supplied Ned reference renders: contain real-store branding, never published (the game uses a cleaned sheet)
+assets/chars/ted_the_pharmacist_*.png

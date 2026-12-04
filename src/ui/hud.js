@@ -226,6 +226,20 @@ export function createHud() {
     ctx.save(); ctx.globalAlpha = a; text(ctx, String(b.text), VIEW.w / 2, 210, 54, GOLD, 'center', 8); ctx.restore();
   }
 
+  /** Slim PA banner between the player panel and the score panel (clear of both bars); slides down from above. */
+  function drawPA(ctx, pa) {
+    if (!pa?.text) return;
+    const x = 492, w = 520, max = PIXEL ? 42 : 44, k = 1 - (1 - pa.slide) ** 3;
+    let lines = wrapText(pa.text, max);
+    const cap = PIXEL ? 3 : 2; // the pixel font fits fewer characters a line, so it gets a third line instead of cutting PA lines short
+    if (lines.length > cap) { lines = lines.slice(0, cap); lines[cap - 1] = lines[cap - 1].replace(/\s*\S*$/, '') + '...'; }
+    const h = 34 + lines.length * 26, y = -h - 8 + (62 + h + 8) * k;
+    const col = pa.pete ? '#ff8a5c' : '#fff';
+    panel(ctx, x, y, w, h, 10, '#0e1730ee', pa.pete ? '#ff8a5c' : '#9fe4ff');
+    text(ctx, pa.pete ? 'DING-DONG  - PETE HAS THE MIC' : pa.title, x + 16, y + 24, 16, pa.pete ? '#ff8a5c' : '#9fe4ff', 'left', 3);
+    lines.forEach((l, i) => text(ctx, l, x + 16, y + 52 + i * 26, 20, col, 'left', 0));
+  }
+
   function overlay(ctx, title, color, lines, prompt, note) {
     ctx.fillStyle = '#000b'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
     panel(ctx, 340, 140, 600, 440, 18, '#0e1730f5', color);
@@ -261,7 +275,7 @@ export function createHud() {
       try {
         if (st === 'ending') { drawEnding(ctx, snap, meta); return; }
         drawTop(ctx, snap); drawRight(ctx, snap, dt); drawBoss(ctx, snap); drawGo(ctx, snap);
-        drawTitleCard(ctx, snap, meta); drawBanner(ctx, snap);
+        drawTitleCard(ctx, snap, meta); drawBanner(ctx, snap); drawPA(ctx, o.pa);
         if (snap.dialogue) drawDialogue(ctx, snap.dialogue);
         if (st === 'clear') overlay(ctx, 'STAGE CLEAR!', GOLD, [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['SCORE', formatScore(snap.score)]], 'ENTER: next department', `TIP: ${pickTip((meta?.order ?? 0) + stats.kos)}`);
         else if (st === 'gameover') overlay(ctx, 'GAME OVER', '#ff6b6b', [['TIME', formatTime(snap.t)], ['SCORE', formatScore(snap.score)]], 'ENTER: continue    ESC: menu', [pickQuip(snap.score), `TIP: ${pickTip(stats.kos + 3)}`]);

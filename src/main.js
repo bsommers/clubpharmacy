@@ -11,6 +11,7 @@ import { createBus } from './core/events.js';
 import { DT, EVENTS, LEVEL_IDS } from './core/defs.js';
 import { createTouch } from './ui/touch.js';
 import { createHud } from './ui/hud.js';
+import { createPA } from './ui/pa.js';
 import { createGame } from './sim/game.js';
 import { createBot } from './sim/autopilot.js';
 import { createRenderer } from './render/renderer.js';
@@ -29,6 +30,7 @@ let menu = null, audio = null, LEVELS = [];
 const levelMetaOf = (id) => LEVELS.find((l) => l.id === id) ?? { id, title: id, order: LEVEL_IDS.indexOf(id) + 1, stage: id };
 const keys = new Set(), held = new Set(), buttonHold = new Map(); // keys: action names held by the keyboard; buttonHold: touch taps -> seconds left
 const bus = createBus();
+let pa = null; const paEvents = [];
 const styleParam = params.get('style');
 if (styleParam === 'pixel16' || styleParam === 'toon') { settings = { ...settings, style: styleParam }; }
 const renderer = createRenderer(c, { perf: params.get('perf') === '1', sheets, style: settings.style });
@@ -49,6 +51,7 @@ function applyStyle() {
 }
 function applyAudio() { audio?.setVolume?.({ music: settings.music * settings.master, sfx: settings.sfx * settings.master }); audio?.mute?.(!!settings.mute); }
 for (const type of EVENTS) bus.on(type, (p) => { renderer.onEvent(type, p); hud.onEvent(type, p); });
+bus.on('wave', () => paEvents.push('wave'));
 bus.on('win', () => finish(true));
 bus.on('lose', () => finish(false));
 
@@ -66,6 +69,7 @@ function startGame(opts = {}) {
   try { level = applyDifficulty(level, diff); } catch { /* keep the raw level */ }
   game = createGame({ seed, level, bus, diff, unlockedAssists: unlockedAssists(LEVEL_IDS, settings.cleared) });
   bot = opts.bot ? createBot({ skill: 1, seed }) : null;
+  pa = createPA({ levelId, seed }); paEvents.length = 0;
   acc = 0; started = true; resultDone = false; hud.reset(); held.clear();
   menuOpts.currentId = levelId;
   publish(game, seed);
@@ -118,7 +122,9 @@ function frame(now) {
   if (game) {
     const snap = game.snapshot(), meta = levelMetaOf(levelId);
     renderer.draw(snap, meta, running ? dtReal : 0);
-    hud.draw(ctx, snap, meta, { dt: dtReal, isLast: isLastLevel(LEVEL_IDS, levelId) });
+    const banner = pa ? pa.update(running ? dtReal : 0, snap, { events: paEvents.splice(0), paused: !running }) : null;
+    if (pa) for (const e of pa.drain()) if (e === 'chime') audio?.chime?.();
+    hud.draw(ctx, snap, meta, { dt: dtReal, isLast: isLastLevel(LEVEL_IDS, levelId), pa: banner });
   } else { titleT += dtReal; drawTitle(renderer, titleT, dtReal); }
   requestAnimationFrame(frame);
 }

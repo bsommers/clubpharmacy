@@ -60,7 +60,14 @@ export function createAudio(bus, { ctxFactory, random = Math.random, setTimer = 
       if (ctx.currentTime > playing.next - 1.0) { const p = schedulePass(playing.song, playing.next); playing.handles = [...playing.handles.slice(-2), ...p.handles]; playing.next = p.end; }
     }, 250);
   }
+  // PA "ding-dong": two descending bell notes (routed through flavorVoices, so 'chip' turns the sines into triangles)
+  const CHIME = [{ src: 'sine', t: 0, dur: 0.5, gain: 0.35, att: 0.005, f: 784 }, { src: 'sine', t: 0.28, dur: 0.8, gain: 0.35, att: 0.005, f: 622 }];
+  function chime() {
+    if (!ctx || muted) return;
+    try { scheduleVoices(ctx, sfxBus, flavorVoices(CHIME, flavor), ctx.currentTime + 0.01, { gain: 0.9 + random() * 0.2 }); } catch { /* audio must never crash the game */ }
+  }
   const api = {
+    chime,
     unlock() {
       if (ctx) { if (ctx.state === 'suspended') ctx.resume?.(); return; }
       try {
