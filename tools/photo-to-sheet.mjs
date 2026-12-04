@@ -149,7 +149,7 @@ export function validateRig(rig) {
   }
   for (const k of ['torso', 'head']) if (!ids.has(k)) bad(`required part "${k}" missing`);
   if (!rig.parts.some((p) => p.sole)) bad('at least one part needs "sole" points (ground contact)');
-  for (const m of rig.masks ?? []) if (![m.x, m.y, m.w, m.h].every(Number.isFinite) || typeof m.colour !== 'string') bad('bad mask entry');
+  for (const m of rig.masks ?? []) if (![m.x, m.y, m.w, m.h].every(Number.isFinite) || typeof m.colour !== 'string' || (m.text != null && !/^[A-Za-z]+$/.test(m.text))) bad('bad mask entry');
   return rig;
 }
 
@@ -180,9 +180,61 @@ export function removeBackground(img, { hard = 247, soft = 232 } = {}) {
   return { w, h, data: out };
 }
 
-/** Repaint rects with a flat colour ("none" erases). Rects only touch pixels that are part of the figure unless m.fill is set. */
+/** Built-in 5x7 bitmap font (zero dependencies) for text masks: A-Z a-z. Rows are 5-bit strings, '#' = ink. */
+const FONT_SRC = {
+  A: '.###.|#...#|#...#|#####|#...#|#...#|#...#', B: '####.|#...#|#...#|####.|#...#|#...#|####.', C: '.####|#....|#....|#....|#....|#....|.####',
+  D: '####.|#...#|#...#|#...#|#...#|#...#|####.', E: '#####|#....|#....|####.|#....|#....|#####', F: '#####|#....|#....|####.|#....|#....|#....',
+  G: '.####|#....|#....|#..##|#...#|#...#|.####', H: '#...#|#...#|#...#|#####|#...#|#...#|#...#', I: '#####|..#..|..#..|..#..|..#..|..#..|#####',
+  J: '..###|...#.|...#.|...#.|...#.|#..#.|.##..', K: '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#', L: '#....|#....|#....|#....|#....|#....|#####',
+  M: '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', N: '#...#|##..#|##..#|#.#.#|#..##|#..##|#...#', O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.',
+  P: '####.|#...#|#...#|####.|#....|#....|#....', Q: '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#', R: '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+  S: '.####|#....|#....|.###.|....#|....#|####.', T: '#####|..#..|..#..|..#..|..#..|..#..|..#..', U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.',
+  V: '#...#|#...#|#...#|#...#|#...#|.#.#.|..#..', W: '#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#', X: '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
+  Y: '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', Z: '#####|....#|...#.|..#..|.#...|#....|#####',
+  a: '.....|.....|.###.|....#|.####|#...#|.####', b: '#....|#....|####.|#...#|#...#|#...#|####.', c: '.....|.....|.####|#....|#....|#....|.####',
+  d: '....#|....#|.####|#...#|#...#|#...#|.####', e: '.....|.....|.###.|#...#|#####|#....|.###.', f: '..##.|.#...|####.|.#...|.#...|.#...|.#...',
+  g: '.....|.####|#...#|#...#|.####|....#|.###.', h: '#....|#....|####.|#...#|#...#|#...#|#...#', i: '..#..|.....|.##..|..#..|..#..|..#..|.###.',
+  j: '...#.|.....|..##.|...#.|...#.|#..#.|.##..', k: '#....|#....|#..#.|#.#..|##...|#.#..|#..#.', l: '.##..|..#..|..#..|..#..|..#..|..#..|.###.',
+  m: '.....|.....|##.#.|#.#.#|#.#.#|#.#.#|#.#.#', n: '.....|.....|####.|#...#|#...#|#...#|#...#', o: '.....|.....|.###.|#...#|#...#|#...#|.###.',
+  p: '.....|####.|#...#|#...#|####.|#....|#....', q: '.....|.####|#...#|#...#|.####|....#|....#', r: '.....|.....|#.###|##...|#....|#....|#....',
+  s: '.....|.....|.####|#....|.###.|....#|####.', t: '.#...|.#...|####.|.#...|.#...|.#..#|..##.', u: '.....|.....|#...#|#...#|#...#|#..##|.##.#',
+  v: '.....|.....|#...#|#...#|#...#|.#.#.|..#..', w: '.....|.....|#...#|#...#|#.#.#|##.##|#...#', x: '.....|.....|#...#|.#.#.|..#..|.#.#.|#...#',
+  y: '.....|#...#|#...#|.####|....#|....#|.###.', z: '.....|.....|#####|...#.|..#..|.#...|#####',
+};
+export const FONT = Object.fromEntries(Object.entries(FONT_SRC).map(([k, v]) => [k, v.split('|')]));
+
+/** Paint m.text centred in the rect m.x,y,w,h with the bitmap font (cell = source px per font pixel; "bold" fattens strokes). */
+function paintText(img, m) {
+  const chars = [...m.text], adv = 6, cols = chars.length * adv - 1;
+  const cell = m.cell ?? Math.max(1, Math.floor(Math.min(m.w / cols, m.h / 7))), [r, g, b] = hex(m.colour);
+  const grow = m.font === 'bold' ? Math.max(1, Math.round(cell * 0.3)) : 0;
+  const ox = m.x + Math.floor((m.w - cols * cell) / 2), oy = m.y + Math.floor((m.h - 7 * cell) / 2);
+  chars.forEach((ch, ci) => {
+    const gl = FONT[ch]; if (!gl) return;
+    for (let gy = 0; gy < 7; gy++) for (let gx = 0; gx < 5; gx++) {
+      if (gl[gy][gx] !== '#') continue;
+      const x0 = ox + (ci * adv + gx) * cell - grow, y0 = oy + gy * cell - grow;
+      for (let y = Math.max(0, y0); y < Math.min(img.h, y0 + cell + 2 * grow); y++) for (let x = Math.max(0, x0); x < Math.min(img.w, x0 + cell + 2 * grow); x++) {
+        const i = (y * img.w + x) * 4; if (img.data[i + 3] === 0 && !m.fill) continue;
+        img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
+      }
+    }
+  });
+}
+
+/** "post" text masks: same rect/cell in source px, but stamped crisp on the styled sheet-resolution figure (1 font px = round(cell*k) px). */
+export function paintPost(fig, masks, k) {
+  for (const m of masks) if (m.post && m.text != null) {
+    const cell = Math.max(1, Math.round((m.cell ?? 10) * k));
+    paintText(fig, { ...m, x: Math.round(m.x * k), y: Math.round(m.y * k), w: Math.round(m.w * k), h: Math.round(m.h * k), cell, font: 'plain' });
+  }
+}
+
+/** Repaint rects with a flat colour ("none" erases), or draw text (m.text). Rects only touch pixels that are part of the figure unless m.fill is set. */
 export function applyMasks(img, masks) {
   for (const m of masks) {
+    if (m.post) continue; // post masks are painted on the styled, downscaled figure (paintPost)
+    if (m.text != null) { paintText(img, m); continue; }
     const erase = m.colour === 'none', [r, g, b] = erase ? [0, 0, 0] : hex(m.colour);
     for (let y = Math.max(0, m.y); y < Math.min(img.h, m.y + m.h); y++) for (let x = Math.max(0, m.x); x < Math.min(img.w, m.x + m.w); x++) {
       const i = (y * img.w + x) * 4;
@@ -457,6 +509,7 @@ export function buildParts(rig, src, { style = 'toon', masks = [], sheetScale = 
   let fig = downscale(img, k);
   if (style === 'toon') fig = toonify(fig, { ...TOON_PALETTE, ...(rig.palette ?? {}) }, { bootY: (rig.bootY ?? Infinity) * k, headY: (rig.headY ?? 0) * k, coatY: (rig.coatY ?? 0) * k });
   else for (let i = 0; i < fig.w * fig.h; i++) fig.data[i * 4 + 3] = fig.data[i * 4 + 3] > 127 ? 255 : 0;
+  paintPost(fig, [...(rig.masks ?? []), ...masks], k);
   // "under" paints flat colour over limb pixels that are baked into the body parts (arm over coat/jeans), so the body does not keep a
   // ghost of the arm when the arm swings away. Parts with raw:true (the limbs themselves) are cut from the unpainted figure.
   const figUnder = { ...fig, data: new Uint8ClampedArray(fig.data) };
@@ -513,7 +566,7 @@ export async function buildSheet(opts, log = () => {}) {
   const { bipedPose, POSES } = await import(pathToFileURL(path.join(ROOT, 'src/art/biped.js')).href);
   if (opts.debugParts) fs.mkdirSync(opts.debugParts, { recursive: true });
   const built = buildParts(rig, src, {
-    style: opts.style, masks: opts.masks,
+    style: opts.style, masks: opts.masks, sheetScale: opts.frameHeight / 240,
     debug: opts.debugParts ? (id, bm) => fs.writeFileSync(path.join(opts.debugParts, `${id}.png`), encodePNG(bm.w, bm.h, bm.data)) : null,
   });
   const frameH = opts.frameHeight, frameW = Math.round(frameH * 1.3), anchorX = Math.round(frameW * 0.61), anchorY = frameH - Math.round(frameH * 0.075);

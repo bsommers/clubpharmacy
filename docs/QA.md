@@ -45,3 +45,14 @@ Bot clear times: l01 ~15 s (stub, see bug 1; real level is longer in `verify`), 
 - Minor 3 fixed: the pixel renderer clears the 384x216 buffer every frame (`src/render/renderer.js`); stages paint only to floorBottom (210), so stale pixels showed as a noise strip under l10/l13.
 - pixel16 screens and `contact-pixel16.png` re-shot after the fixes with the new `tools/shots-levels.sh` (parallel, PNG8, contact sheet); 26/26 captures, no console errors.
 - Gates after fixes (om1): `npm test` 348/348; `lint:imports` 0 errors; `npm run verify` OK (menu smoke 23 steps); `npm run build` 457 KB; `npm run smoke:web` OK.
+
+## Boss sweep
+Seed 1, bot, medium; boss spawn from `snapshot().boss` (l01 22.5 s, l02 44.4, l03 57.8, l04 56.3, l05 71.9, l06 44.7, l07 52.5, l08 77.5, l09 88.1, l10 80.1, l11 83.7, l12 34.9, l13 109.8); shots at spawn+4 s: `docs/screens/boss-lNN-<style>.png`, sheets `bosses-toon.png`, `bosses-pixel16.png`. 26/26 captured, no console errors. No code changes made (nothing trivially safe in files owned).
+- l01 toon/pixel16 (all levels): boss bar (top centre) draws over level signage ("MAMS CLUB" in l01 toon, "NEER ONLY" in l05 pixel16) and the HUD panel's right edge touches the bar start; bar has no backing plate so it reads poorly over bright/busy backdrops. src/ui/hud.js.
+- l04 toon: "TIRE C..." zone label collides with the "2 HIT COMBO!" text (combo overlaps stage banner); l11 toon "BREAK ROOM" banner overlaps combo text; l06 toon "MEMBERSHIP" and l07 toon "ROTISSERIE" banners likewise partly covered by combo text. src/ui/hud.js.
+- l02, l03, l05, l06, l09, l12, l13 (both styles) and l08 toon: boss is off the right edge / only partly visible at spawn+4 s (camera not framing the boss; l02/l03/l05/l06/l09/l12 show only a knocked-down sprite or silhouette at the edge). Camera boss-framing in src/render or src/sim.
+- l01 toon: Ned (left) and a bystander NPC overlap Lou; fight reads fine, but HUD "PICK UP" stage sign is hidden under HUD panel (toon l01 top-left).
+- pixel16 (all levels): boss name above the bar is tiny (6 px-ish) and low contrast, almost unreadable at 480x270 in contact sheets (l01, l02, l03, l09).
+- l13 toon: the PA/"…ING" yellow banner is clipped behind the boss bar's left end (top-left, under the HUD panel); no PA banner collision with the boss bar elsewhere.
+- l10 pixel16: boss (Ferret Captain) renders fine but bar sits over the starry sky, ok; the left fencer at the screen edge is clipped (acceptable).
+- Per-level screenshots (`lNN-<style>[-b].png`, `contact-<style>.png`) refreshed in both styles (52 shots + 2 sheets, 0 failures) via an equivalent node driver (shots-levels.sh was not permitted to run here); title tile included.

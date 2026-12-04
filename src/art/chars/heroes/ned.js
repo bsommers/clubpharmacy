@@ -1,4 +1,4 @@
-// Ned the Pharmacist: shoulder-length light-brown hair, full beard, white short-sleeve zip coat over a lavender shirt, grey jeans, brown boots, blank clip-on badge.
+// Ned the Pharmacist: shoulder-length light-brown hair, full beard, white short-sleeve zip coat over a lavender shirt, grey jeans, brown boots, clip-on badge reading "Ned".
 import { poly, shape, rrect, ellipse, circle, shade, INK, osc } from '../../vec.js';
 import { drawBiped, safeDraw } from './rig.js';
 
@@ -83,9 +83,11 @@ function torso(ctx, env) {
   rrect(ctx, 8, hipY + 4, 10, 13, 2, COAT_SH, { line: 1.8 });
   // clip-on name badge, his right chest: blue band, white body, green strip, no text
   ctx.beginPath(); ctx.moveTo(-10, shY + 7); ctx.lineTo(-10, shY + 12); ctx.lineWidth = 1.8; ctx.strokeStyle = '#8c929c'; ctx.stroke();
-  rrect(ctx, -16, shY + 12, 12, 9, 1, '#fff', { line: 1.4 });
-  ctx.fillStyle = '#2a64b8'; ctx.fillRect(-15.3, shY + 12.7, 10.6, 2.6);
-  ctx.fillStyle = '#58a63c'; ctx.fillRect(-15.3, shY + 19, 10.6, 1.4);
+  rrect(ctx, -17.5, shY + 12, 15, 10, 1, '#fff', { line: 1.4 });
+  ctx.fillStyle = '#2a64b8'; ctx.fillRect(-16.8, shY + 12.7, 13.6, 2);
+  ctx.fillStyle = '#58a63c'; ctx.fillRect(-16.8, shY + 20.4, 13.6, 1.2);
+  ctx.save(); ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+  ctx.fillText('Ned', -10, shY + 17.8, 12.6); ctx.restore();
   // waist shadow
   ctx.beginPath(); ctx.moveTo(-19, hipY + 3); ctx.lineTo(21, hipY + 3); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.stroke();
 }

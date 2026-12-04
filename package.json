@@ -15,6 +15,7 @@
     "tracker": "TRACKER_ROOT=$PWD node tools/swarm-tracker/dashboard/server.mjs",
     "plan": "TRACKER_ROOT=$PWD node tools/swarm-tracker/bin/swarm-plan.mjs",
     "test": "node scripts/test.mjs",
+    "demo:video": "node tools/record-demo.mjs --segments l01-pharmacy:toon:8,l03-cafe:pixel16:8,l05-specials:toon:8,l07-rotisserie:pixel16:8,l08-bakery:toon:8,l10-christmas-trees:pixel16:8,l12-bathrooms:toon:8,l13-loading-docks:pixel16:8 --out out/video/demo.mp4 --poster out/video/demo-poster.png",
     "pages:build": "node tools/build-pages.mjs",
     "pages:check": "node tools/build-pages.mjs --check"
   }

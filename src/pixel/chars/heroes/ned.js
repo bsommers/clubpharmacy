@@ -1,5 +1,5 @@
 // Ned the Pharmacist, 16-bit: shoulder-length light-brown hair, full beard, white short-sleeve zip coat (notched lapels, pockets,
-// mid-thigh hem) over a lavender shirt with rolled sleeves, grey jeans, brown boots, blank clip-on badge (blue/white/green).
+// mid-thigh hem) over a lavender shirt with rolled sleeves, grey jeans, brown boots, clip-on badge (blue/white/green; only 3 px wide at 48 px tall, too small to carry the word "Ned").
 // 48 px tall, facing right, feet at (0,0).
 import { drawHuman } from './rig.js';
 
