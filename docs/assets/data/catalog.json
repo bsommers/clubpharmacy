@@ -1,0 +1,572 @@
+{
+  "generatedFrom": "src/core/defs.js, src/lore/lore.json, src/levels/index.js",
+  "world": {
+    "title": "Mams Club: Ned the Pharmacist",
+    "tagline": "Senior Day, Double-Coupon Day and Flu-Shot Day hit at once. Somebody has to fill the prescriptions.",
+    "setting": "The Mams Club warehouse store on Perring Parkway, one very long Saturday, thirteen departments from the pharmacy counter to the loading docks.",
+    "tone": "Deadpan parody with a cartoon heart: loud, silly and warm. Original characters only, no real brands or logos."
+  },
+  "counts": {
+    "levels": 13,
+    "characters": 36,
+    "bosses": 13,
+    "enemies": 17,
+    "allies": 3,
+    "styles": 2
+  },
+  "levels": [
+    {
+      "n": 1,
+      "id": "l01-pharmacy",
+      "title": "The Pharmacy Counter",
+      "subtitle": "Level 1: Everybody wants a refill",
+      "boss": "line-cutter-lou",
+      "bossName": "Line Cutter Lou",
+      "toon": "assets/gallery/l01-toon.jpg",
+      "pixel16": "assets/gallery/l01-pixel16.jpg",
+      "url": "play/?autostart=1&level=l01-pharmacy",
+      "url16": "play/?autostart=1&style=pixel16&level=l01-pharmacy"
+    },
+    {
+      "n": 2,
+      "id": "l02-main-store",
+      "title": "Main Store Aisles",
+      "subtitle": "Level 2: Cart rage",
+      "boss": "big-ringtail",
+      "bossName": "Big Ringtail",
+      "toon": "assets/gallery/l02-toon.jpg",
+      "pixel16": "assets/gallery/l02-pixel16.jpg",
+      "url": "play/?autostart=1&level=l02-main-store",
+      "url16": "play/?autostart=1&style=pixel16&level=l02-main-store"
+    },
+    {
+      "n": 3,
+      "id": "l03-cafe",
+      "title": "The Food Court Cafe",
+      "subtitle": "Level 3: Combo meal mayhem",
+      "boss": "combo-king",
+      "bossName": "Combo King",
+      "toon": "assets/gallery/l03-toon.jpg",
+      "pixel16": "assets/gallery/l03-pixel16.jpg",
+      "url": "play/?autostart=1&level=l03-cafe",
+      "url16": "play/?autostart=1&style=pixel16&level=l03-cafe"
+    },
+    {
+      "n": 4,
+      "id": "l04-tire-shop",
+      "title": "Tire Shop",
+      "subtitle": "Level 4: Kujo, Cujo's evil twin",
+      "boss": "kujo",
+      "bossName": "Kujo",
+      "toon": "assets/gallery/l04-toon.jpg",
+      "pixel16": "assets/gallery/l04-pixel16.jpg",
+      "url": "play/?autostart=1&level=l04-tire-shop",
+      "url16": "play/?autostart=1&style=pixel16&level=l04-tire-shop"
+    },
+    {
+      "n": 5,
+      "id": "l05-specials",
+      "title": "Weekly Specials",
+      "subtitle": "Level 5: Buy in bulk or die trying",
+      "boss": "sample-hog-supreme",
+      "bossName": "Sample Hog Supreme",
+      "toon": "assets/gallery/l05-toon.jpg",
+      "pixel16": "assets/gallery/l05-pixel16.jpg",
+      "url": "play/?autostart=1&level=l05-specials",
+      "url16": "play/?autostart=1&style=pixel16&level=l05-specials"
+    },
+    {
+      "n": 6,
+      "id": "l06-customer-service",
+      "title": "Customer Service Desk",
+      "subtitle": "Level 6: No receipt, no refund",
+      "boss": "return-ranter",
+      "bossName": "Return Ranter",
+      "toon": "assets/gallery/l06-toon.jpg",
+      "pixel16": "assets/gallery/l06-pixel16.jpg",
+      "url": "play/?autostart=1&level=l06-customer-service",
+      "url16": "play/?autostart=1&style=pixel16&level=l06-customer-service"
+    },
+    {
+      "n": 7,
+      "id": "l07-rotisserie",
+      "title": "Rotisserie Chicken Stand",
+      "subtitle": "Level 7: Fox in the hen house",
+      "boss": "fox",
+      "bossName": "The Fox",
+      "toon": "assets/gallery/l07-toon.jpg",
+      "pixel16": "assets/gallery/l07-pixel16.jpg",
+      "url": "play/?autostart=1&level=l07-rotisserie",
+      "url16": "play/?autostart=1&style=pixel16&level=l07-rotisserie"
+    },
+    {
+      "n": 8,
+      "id": "l08-bakery",
+      "title": "In-Store Bakery",
+      "subtitle": "Level 8: Half-baked ideas",
+      "boss": "cake-colossus",
+      "bossName": "Cake Colossus",
+      "toon": "assets/gallery/l08-toon.jpg",
+      "pixel16": "assets/gallery/l08-pixel16.jpg",
+      "url": "play/?autostart=1&level=l08-bakery",
+      "url16": "play/?autostart=1&style=pixel16&level=l08-bakery"
+    },
+    {
+      "n": 9,
+      "id": "l09-product-demos",
+      "title": "Product Demo Alley",
+      "subtitle": "Level 9: Blend or be blended",
+      "boss": "tripper-dipper",
+      "bossName": "Tripper Dipper",
+      "toon": "assets/gallery/l09-toon.jpg",
+      "pixel16": "assets/gallery/l09-pixel16.jpg",
+      "url": "play/?autostart=1&level=l09-product-demos",
+      "url16": "play/?autostart=1&style=pixel16&level=l09-product-demos"
+    },
+    {
+      "n": 10,
+      "id": "l10-christmas-trees",
+      "title": "Christmas Tree Forest",
+      "subtitle": "Level 10: Deck the brawls",
+      "boss": "ferret-captain",
+      "bossName": "Ferret Captain",
+      "toon": "assets/gallery/l10-toon.jpg",
+      "pixel16": "assets/gallery/l10-pixel16.jpg",
+      "url": "play/?autostart=1&level=l10-christmas-trees",
+      "url16": "play/?autostart=1&style=pixel16&level=l10-christmas-trees"
+    },
+    {
+      "n": 11,
+      "id": "l11-breakrooms",
+      "title": "Employee Breakrooms",
+      "subtitle": "Level 11: Fifteen minutes of fury",
+      "boss": "lunch-thief",
+      "bossName": "Lunch Thief",
+      "toon": "assets/gallery/l11-toon.jpg",
+      "pixel16": "assets/gallery/l11-pixel16.jpg",
+      "url": "play/?autostart=1&level=l11-breakrooms",
+      "url16": "play/?autostart=1&style=pixel16&level=l11-breakrooms"
+    },
+    {
+      "n": 12,
+      "id": "l12-bathrooms",
+      "title": "The Bathrooms",
+      "subtitle": "Level 12: Do not touch anything",
+      "boss": "waste-beast",
+      "bossName": "Waste Beast",
+      "toon": "assets/gallery/l12-toon.jpg",
+      "pixel16": "assets/gallery/l12-pixel16.jpg",
+      "url": "play/?autostart=1&level=l12-bathrooms",
+      "url16": "play/?autostart=1&style=pixel16&level=l12-bathrooms"
+    },
+    {
+      "n": 13,
+      "id": "l13-loading-docks",
+      "title": "Loading Docks",
+      "subtitle": "Level 13: Pete's last lane",
+      "boss": "pete",
+      "bossName": "Perring Parkway Pete",
+      "toon": "assets/gallery/l13-toon.jpg",
+      "pixel16": "assets/gallery/l13-pixel16.jpg",
+      "url": "play/?autostart=1&level=l13-loading-docks",
+      "url16": "play/?autostart=1&style=pixel16&level=l13-loading-docks"
+    }
+  ],
+  "characters": [
+    {
+      "id": "ned",
+      "name": "Ned the Pharmacist",
+      "role": "Player",
+      "group": "heroes",
+      "boss": null,
+      "description": "A mild-mannered pharmacist who vaults the counter for one reason: his patients need their medicine. He is armed with prescription bags, a deep respect for the flu shot and a cardigan he refuses to take off."
+    },
+    {
+      "id": "super-colby",
+      "name": "Super Colby",
+      "role": "Ally",
+      "group": "heroes",
+      "boss": null,
+      "description": "A caped orange tabby who lives in the warehouse rafters and swoops in to help whenever somebody opens a can of tuna. His cape is the only thing in the store that never gets tangled in a cart."
+    },
+    {
+      "id": "cujo",
+      "name": "Cujo",
+      "role": "Ally",
+      "group": "heroes",
+      "boss": null,
+      "description": "A caped mastiff with a heart the size of a pallet and a bark that knocks shoppers over. He switched sides after a misunderstanding about a tire, and he has not looked back since."
+    },
+    {
+      "id": "kujo",
+      "name": "Kujo",
+      "role": "Boss",
+      "group": "heroes",
+      "boss": "l04-tire-shop",
+      "description": "Cujo's evil twin, who runs the tire shop with a clipboard and a grudge. He throws lug nuts, charges like a freight train and insists the family resemblance is a coincidence."
+    },
+    {
+      "id": "tripper-dipper",
+      "name": "Tripper Dipper",
+      "role": "Boss",
+      "group": "heroes",
+      "boss": "l09-product-demos",
+      "description": "A cheerful demo-floor fan who was hypnotised by a blender that promised him a better life. Once his spell breaks he happily joins the team, still humming the blender's jingle."
+    },
+    {
+      "id": "lady-melanie",
+      "name": "Lady Melanie",
+      "role": "NPC",
+      "group": "heroes",
+      "boss": null,
+      "description": "She has been waiting for her blood-pressure pills since level one and is extremely polite about it, which is somehow worse. She gets her pills in the ending, and then she gets a second opinion."
+    },
+    {
+      "id": "sam-wilner",
+      "name": "Detective Sam Wilner",
+      "role": "NPC",
+      "group": "heroes",
+      "boss": null,
+      "description": "A store detective in a trench coat who has seen everything in the returns aisle and believes all of it. He is very good at his job, mainly because nobody has ever been able to hide anything from him."
+    },
+    {
+      "id": "dumb-bunny",
+      "name": "Dumb Bunny",
+      "role": "NPC",
+      "group": "heroes",
+      "boss": null,
+      "description": "A large, friendly rabbit who was not in the original plan and knows it. He hands out the between-level tips with great enthusiasm and an unclear sense of where the tips came from."
+    },
+    {
+      "id": "pete",
+      "name": "Perring Parkway Pete",
+      "role": "Boss",
+      "group": "villains",
+      "boss": "l13-loading-docks",
+      "description": "A feral road-rage rat who hijacked the medicine truck and started the rumour that the pharmacy is out of everything. He is the recurring villain of the whole Parkway, and he rides a forklift because he has never once been on time."
+    },
+    {
+      "id": "fox",
+      "name": "The Fox",
+      "role": "Boss",
+      "group": "villains",
+      "boss": "l07-rotisserie",
+      "description": "A sly thief who steals rotisserie chickens to keep his strength up and his smile smug. He has an alibi for every crime, and every alibi is a different chicken."
+    },
+    {
+      "id": "waste-beast",
+      "name": "Waste Beast",
+      "role": "Boss",
+      "group": "villains",
+      "boss": "l12-bathrooms",
+      "description": "A bathroom-sized monster born from a decade of unattended mop buckets. He is slow, smelly and far more sensitive than he looks, which is why he hates the word plunger."
+    },
+    {
+      "id": "toilet-hat",
+      "name": "Toilet Hat",
+      "role": "Enemy",
+      "group": "villains",
+      "boss": null,
+      "description": "A pint-sized gang lieutenant who wears a porcelain lid as a hat and believes it is a crown. He guards the bathrooms with great dignity and a dangerously good aim."
+    },
+    {
+      "id": "fencing-ferret",
+      "name": "Fencing Ferret",
+      "role": "Enemy",
+      "group": "villains",
+      "boss": null,
+      "description": "A fencing master in Pete's gang who parries every frontal attack and scolds you for not using the correct lunge. His sword is actually a sample toothpick, which he refuses to acknowledge."
+    },
+    {
+      "id": "ferret-captain",
+      "name": "Ferret Captain",
+      "role": "Boss",
+      "group": "villains",
+      "boss": "l10-christmas-trees",
+      "description": "The captain of the fencing ferrets, who runs the Christmas tree lot like a fencing salle. Every tree is a target, and so is everybody standing near one."
+    },
+    {
+      "id": "parkway-raccoon",
+      "name": "Parkway Raccoon",
+      "role": "Enemy",
+      "group": "villains",
+      "boss": null,
+      "description": "A masked raider from Pete's gang who loots every cart on sight and says you should take it up with the cart. He is a very organised sort of trash panda."
+    },
+    {
+      "id": "big-ringtail",
+      "name": "Big Ringtail",
+      "role": "Boss",
+      "group": "villains",
+      "boss": "l02-main-store",
+      "description": "The raccoon gang's boss, a large ringtail with a gold chain, a bigger ego and a lot of opinions about aisle management. He will tell you the store is his, and then he will tell you again."
+    },
+    {
+      "id": "rat-grunt",
+      "name": "Rat Grunt",
+      "role": "Enemy",
+      "group": "villains",
+      "boss": null,
+      "description": "A foot soldier in Pete's crew who never quite knows which way the forklift is going. He is loyal, loud and not very bright, but he does have a very good hat."
+    },
+    {
+      "id": "cart-rammer",
+      "name": "Cart Rammer",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A shopper who has been pushing a double-stacked cart since dawn and sees no reason to stop now. Every charge is telegraphed by a loud squeak, which is the only warning anyone gets."
+    },
+    {
+      "id": "sample-hog",
+      "name": "Sample Hog",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A shopper who has eaten the entire sample table and is still hungry, so he tries to eat you too. One sample always restores a little of his health, which is why he keeps coming back for the cheese cubes."
+    },
+    {
+      "id": "coupon-clipper",
+      "name": "Coupon Clipper",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A shopper with a binder of coupons that expired in 2009 and a steely refusal to admit it. Her coupons fly at speed and cut like paper, which is the point."
+    },
+    {
+      "id": "bulk-buyer",
+      "name": "Bulk Buyer",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A shopper who came for one item and left with a 48-roll pack of toilet paper held in front of him like a shield. Hit him from behind or break the guard, and mind the lane."
+    },
+    {
+      "id": "impatient-patient",
+      "name": "Impatient Patient",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A patient who has been waiting for a refill since last Tuesday and wants it now. Fast, weak and shouting \"WHERE'S MY REFILL?!\", he calms right down the moment a prescription bag lands in his arms."
+    },
+    {
+      "id": "coughing-patient",
+      "name": "Coughing Patient",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A patient with a cold, a flu shot and a deep distrust of the ventilation system. A sneeze leaves a cloud of germs that lingers for a while, so keep your distance until it clears."
+    },
+    {
+      "id": "crutch-swinger",
+      "name": "Crutch Swinger",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A patient with a bad knee, a good crutch and a longer reach than anybody expects. Give him a bag and he will hobble off happily, probably still swinging."
+    },
+    {
+      "id": "lug-nut-larry",
+      "name": "Lug Nut Larry",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A tire-shop regular who has never met a lug nut he did not want to throw. He is very accurate, very proud of it and not at all sorry about the parking-lot windscreens."
+    },
+    {
+      "id": "flour-flinger",
+      "name": "Flour Flinger",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A baker who flings flour clouds at anyone who gets too close to the bread. The cloud blinds you for a moment, so he always gets the first hit on you."
+    },
+    {
+      "id": "wreath-hurler",
+      "name": "Wreath Hurler",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A Christmas-tree-lot enthusiast who throws wreaths like boomerangs and expects them to come back. They do, and they are always aimed at your head."
+    },
+    {
+      "id": "break-bob",
+      "name": "Break Bob",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "An employee who is on his break, has been on his break for quite some time, and will tell you so at length. \"I'M ON MY FIFTEEN\" is the only sentence he has said since lunch."
+    },
+    {
+      "id": "demo-dan",
+      "name": "Demo Dan",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A demo-counter salesman who launches toothpick samples at anyone who walks past without tasting. Nobody has ever bought anything from him, but he is very sure you will."
+    },
+    {
+      "id": "pallet-jockey",
+      "name": "Pallet Jockey",
+      "role": "Enemy",
+      "group": "shoppers",
+      "boss": null,
+      "description": "A loading-dock driver who charges across the lane on a pallet jack and cannot stop, turn or apologise. Dodge early and do not stand in the pallet's path."
+    },
+    {
+      "id": "line-cutter-lou",
+      "name": "Line Cutter Lou",
+      "role": "Boss",
+      "group": "shoppers",
+      "boss": "l01-pharmacy",
+      "description": "The pharmacy queue's most determined line-cutter, who has never waited for anything in his life. He is the first boss, and he is very surprised that anybody noticed."
+    },
+    {
+      "id": "combo-king",
+      "name": "Combo King",
+      "role": "Boss",
+      "group": "shoppers",
+      "boss": "l03-cafe",
+      "description": "A hot-dog-stand legend who chains hot dogs, punches and insults into one unbroken combo. He has a crown made of buns and a rhythm you will be humming all night."
+    },
+    {
+      "id": "sample-hog-supreme",
+      "name": "Sample Hog Supreme",
+      "role": "Boss",
+      "group": "shoppers",
+      "boss": "l05-specials",
+      "description": "The Sample Hog, but larger, hungrier and wearing a tiny apron that says \"ONE BITE\". He has eaten every sample in Specials and is working out how to eat you."
+    },
+    {
+      "id": "return-ranter",
+      "name": "Return Ranter",
+      "role": "Boss",
+      "group": "shoppers",
+      "boss": "l06-customer-service",
+      "description": "A customer-service veteran who has been arguing about the same receipt for three hours and has a whip made of them. He will not leave until he is refunded for his pain and suffering."
+    },
+    {
+      "id": "cake-colossus",
+      "name": "Cake Colossus",
+      "role": "Boss",
+      "group": "shoppers",
+      "boss": "l08-bakery",
+      "description": "A bakery mascot who has grown into a giant frosted wall of sugar and self-belief. He throws donuts with shocking accuracy and is in no way responsible for the sprinkles on the floor."
+    },
+    {
+      "id": "lunch-thief",
+      "name": "Lunch Thief",
+      "role": "Boss",
+      "group": "shoppers",
+      "boss": "l11-breakrooms",
+      "description": "A breakroom bandit who has eaten every label-marked lunch in the building and is proud of his record. He is fast, sneaky and rather too interested in your sandwich."
+    }
+  ],
+  "assists": [
+    {
+      "id": "super-colby",
+      "name": "Super Colby",
+      "unlockAfter": null,
+      "move": "cape-dash"
+    },
+    {
+      "id": "cujo",
+      "name": "Cujo",
+      "unlockAfter": "l04-tire-shop",
+      "move": "bark-charge"
+    },
+    {
+      "id": "tripper-dipper",
+      "name": "Tripper Dipper",
+      "unlockAfter": "l09-product-demos",
+      "move": "ring-beam"
+    }
+  ],
+  "controls": [
+    {
+      "action": "Move (lane + depth)",
+      "keyboard": "WASD / arrows",
+      "touch": "floating left stick"
+    },
+    {
+      "action": "Attack (3-hit combo)",
+      "keyboard": "Z or J",
+      "touch": "ATK"
+    },
+    {
+      "action": "Jump",
+      "keyboard": "X or K",
+      "touch": "JMP"
+    },
+    {
+      "action": "Throw prescription bag (cures patients)",
+      "keyboard": "C or L",
+      "touch": "RX"
+    },
+    {
+      "action": "Flu-Shot Spin (360 degree special)",
+      "keyboard": "V or I",
+      "touch": "SPC"
+    },
+    {
+      "action": "Call assist ally (meter full)",
+      "keyboard": "B or U",
+      "touch": "ALLY"
+    },
+    {
+      "action": "Pause",
+      "keyboard": "P or Esc",
+      "touch": "top-right pause button"
+    }
+  ],
+  "tools": [
+    {
+      "path": "tools/remote/rexec.sh",
+      "what": "Runs a heavy command (shots, botplay, tests, builds) on a remote build host in a synced copy of the repo"
+    },
+    {
+      "path": "tools/remote/ragent.sh",
+      "what": "Runs a swarm agent (headless Claude Code) on the remote build host, streaming its tracker lane back"
+    },
+    {
+      "path": "tools/gallery",
+      "what": "Browser page that renders every character, prop and stage for visual review"
+    },
+    {
+      "path": "tools/shot.mjs",
+      "what": "Headless-Chrome screenshot and driver (CDP, zero deps)"
+    },
+    {
+      "path": "tools/shots-levels.sh",
+      "what": "Screenshots every level with the bot playing, in parallel, then builds a contact sheet"
+    },
+    {
+      "path": "tools/perf-stages.mjs",
+      "what": "Stage draw-cost audit; fails if any p95 exceeds the budget"
+    },
+    {
+      "path": "tools/botplay.mjs",
+      "what": "Headless bot-play harness; the bot must clear every level"
+    },
+    {
+      "path": "tools/menu-smoke.mjs",
+      "what": "Menu click-through in headless Chrome; any console error fails"
+    },
+    {
+      "path": "tools/gen-level-index.mjs",
+      "what": "Generates src/levels/index.js from the level JSON files (--check for staleness)"
+    },
+    {
+      "path": "tools/check-imports.mjs",
+      "what": "Integration lint: every relative import resolves and every named import is exported"
+    },
+    {
+      "path": "tools/build-web.mjs",
+      "what": "Web build: minified bundle plus one self-contained HTML file"
+    },
+    {
+      "path": "tools/build-pages.mjs",
+      "what": "Assembles this GitHub Pages site and its catalog"
+    }
+  ]
+}

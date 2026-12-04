@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mams Club: Ned the Pharmacist - a 2.5D browser beat-em-up</title>
+<meta name="description" content="Zero-dependency 2.5D side-scrolling beat-em-up in your browser: Ned the Pharmacist fights through 13 warehouse-store departments. Toon and 16-bit pixel art styles. Play free, no install.">
+<meta name="theme-color" content="#050811">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mams Club: Ned the Pharmacist">
+<meta property="og:description" content="2.5D browser beat-em-up through 13 departments. Toon or 16-bit art. Play free, no install.">
+<meta property="og:image" content="https://bsommers.github.io/clubpharmacy/assets/gallery/title-toon.jpg">
+<meta property="og:url" content="https://bsommers.github.io/clubpharmacy/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mams Club: Ned the Pharmacist">
+<meta name="twitter:description" content="2.5D browser beat-em-up. Play free, no install.">
+<meta name="twitter:image" content="https://bsommers.github.io/clubpharmacy/assets/gallery/title-toon.jpg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="top" aria-label="Sections"><div class="wrap">
+  <a class="brand" href="#top"><img src="assets/icon.svg" alt="">Mams Club</a>
+  <a href="play/">Play</a><a href="#features">Features</a><a href="#controls">Controls</a><a href="#departments">Departments</a><a href="#gallery">Gallery</a><a href="#explorer">Explorer</a><a href="#quickstart">Quickstart</a><a href="#tools">Tools</a><a href="#docs">Docs</a>
+  <a href="https://github.com/bsommers/clubpharmacy">GitHub</a>
+</div></nav>
+<main id="main">
+<header class="hero wrap" id="top">
+  <img class="logo shot" src="assets/gallery/title-toon.jpg" alt="Title screen of Mams Club: Ned the Pharmacist" width="960" height="540">
+  <h1>Mams Club: <em>Ned the Pharmacist</em></h1>
+  <p class="pitch">It is Senior Day, Double-Coupon Day and Flu-Shot Day at once. Vault the pharmacy counter, <b>cure</b> patients with prescription bags, punch the rest and fight through 13 departments to the loading docks. A 2.5D beat-em-up that runs in your browser.</p>
+  <div class="counters" aria-label="Game at a glance">
+    <div class="counter"><b data-count="levels">13</b><span>Departments</span></div>
+    <div class="counter"><b data-count="characters">36</b><span>Characters</span></div>
+    <div class="counter"><b data-count="bosses">13</b><span>Bosses</span></div>
+    <div class="counter"><b data-count="styles">2</b><span>Art styles</span></div>
+  </div>
+  <div class="cta">
+    <a class="btn play" href="play/">Play</a>
+    <a class="btn play" href="play/?style=pixel16">Play 16-bit</a>
+    <a class="btn boss" href="play/?autostart=1&amp;level=l13-loading-docks">Jump to the final boss</a>
+  </div>
+  <div class="cmd"><code id="qs">git clone https://github.com/bsommers/clubpharmacy.git &amp;&amp; cd clubpharmacy &amp;&amp; npm start</code><button type="button" class="copy" data-copy="#qs">Copy</button></div>
+  <div class="links"><a href="https://github.com/bsommers/clubpharmacy">GitHub repository</a><a href="#docs">Docs viewer</a><a href="?doc=README.md" data-md="README.md">Read the README</a></div>
+</header>
+
+<section class="wrap" id="features">
+  <h2>Features</h2><p class="sub">Zero dependencies: ES modules, Canvas2D art drawn at runtime, procedural WebAudio. Original parody, no real brands or logos.</p>
+  <div class="features">
+    <article class="card"><h3>Punch or cure</h3><p>Three-hit combo, jump attack, and prescription bags that calm curable patients for bonus score.</p></article>
+    <article class="card"><h3>13 departments</h3><p>Each has its own stage art, enemies, hazards, boss and music, from the pharmacy counter to the loading docks.</p></article>
+    <article class="card"><h3>Two art styles</h3><p>Cartoon vectors by default, or a 16-bit pixel art set. Add <code>?style=pixel16</code> or use Options.</p></article>
+    <article class="card"><h3>Flu-Shot Spin</h3><p>A 360 degree special that costs HP and grants brief invulnerability. Use it when surrounded.</p></article>
+    <article class="card"><h3>Assist allies</h3><p>Super Colby, Cujo and Tripper Dipper unlock as you progress and fight when your meter is full.</p></article>
+    <article class="card"><h3>Bot-verified</h3><p>The built-in autopilot clears every level in CI-style runs, so no level is a dead end.</p></article>
+  </div>
+</section>
+
+<section class="wrap" id="controls">
+  <h2>Controls</h2><p class="sub">Keyboard, with on-screen buttons on touch devices.</p>
+  <div class="tblwrap"><table class="depts"><thead><tr><th>Action</th><th>Keyboard</th><th>Touch</th></tr></thead><tbody id="ctl-body"></tbody></table></div>
+</section>
+
+<section class="wrap" id="departments">
+  <h2>13 departments</h2><p class="sub">Pick one to play it directly, in toon or 16-bit art. Generated from <code>src/core/defs.js</code> and <code>src/levels</code>.</p>
+  <div class="tblwrap"><table class="depts"><thead><tr><th>#</th><th>Department</th><th>Boss</th><th>Play</th></tr></thead><tbody id="dept-body"></tbody></table></div>
+</section>
+
+<section class="wrap" id="gallery">
+  <h2>Gallery</h2><p class="sub">Click any image to zoom. Pick a department to compare toon and 16-bit art side by side.</p>
+  <p><label>Department <select id="level-pick" class="search" style="width:auto"></select></label></p>
+  <div class="compare" id="level-compare"></div>
+  <div class="gallery big">
+      <figure><button type="button"><img src="assets/gallery/title-toon.jpg" alt="Title screen, toon" loading="lazy"></button><figcaption>Title screen, toon</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/title-pixel16.jpg" alt="Title screen, 16-bit" loading="lazy"></button><figcaption>Title screen, 16-bit</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/contact-toon.jpg" alt="All 13 departments, toon" loading="lazy"></button><figcaption>All 13 departments, toon</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/contact-pixel16.jpg" alt="All 13 departments, 16-bit" loading="lazy"></button><figcaption>All 13 departments, 16-bit</figcaption></figure>
+  </div>
+  <div class="gallery big">
+      <figure><button type="button"><img src="assets/gallery/heroes.png" alt="Heroes" loading="lazy"></button><figcaption>Heroes</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/villains.png" alt="Villains" loading="lazy"></button><figcaption>Villains</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/shoppers.png" alt="Shoppers" loading="lazy"></button><figcaption>Shoppers</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/ned.png" alt="Ned the Pharmacist" loading="lazy"></button><figcaption>Ned the Pharmacist</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/pete.png" alt="Perring Parkway Pete" loading="lazy"></button><figcaption>Perring Parkway Pete</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/pete-forklift.png" alt="Pete on his forklift" loading="lazy"></button><figcaption>Pete on his forklift</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/super-colby.png" alt="Super Colby" loading="lazy"></button><figcaption>Super Colby</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/props.png" alt="Breakable props and pick-ups" loading="lazy"></button><figcaption>Props and pick-ups</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/stages-sheet.jpg" alt="Stage sheet" loading="lazy"></button><figcaption>Stage sheet</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap" id="explorer">
+  <h2>Explorer</h2><p class="sub">Search characters, levels, controls and tools. Generated from <code>src/core/defs.js</code>, <code>src/lore/lore.json</code> and <code>src/levels</code>. <span id="ex-n"></span></p>
+  <input class="search" id="ex-q" type="search" placeholder="Search: pete, bakery, boss, spin..." aria-label="Search the catalog" autocomplete="off">
+  <div class="pills" id="ex-pills" role="group" aria-label="Category"></div>
+  <div class="grid" id="ex-list" aria-live="polite"></div>
+</section>
+
+<section class="wrap" id="quickstart">
+  <h2>Quickstart</h2><p class="sub">Node 18+ for the dev server and tools; any modern browser. No install, no build.</p>
+      <div class="recipe"><h3>Play locally</h3><div class="cmd"><code id="r1"><pre style="margin:0">git clone https://github.com/bsommers/clubpharmacy.git
+cd clubpharmacy
+npm start    # http://127.0.0.1:4781/</pre></code><button type="button" class="copy" data-copy="#r1">Copy</button></div></div>
+      <div class="recipe"><h3>Tests and full verification</h3><div class="cmd"><code id="r2"><pre style="margin:0">npm test             # unit/system tests
+npm run lint:imports # import/export contract lint
+npm run verify       # lint + tests + bot plays every level</pre></code><button type="button" class="copy" data-copy="#r2">Copy</button></div></div>
+      <div class="recipe"><h3>Bot autoplay URL, 16-bit art</h3><div class="cmd"><code id="r3"><pre style="margin:0">http://127.0.0.1:4781/?autostart=1&amp;bot=1&amp;style=pixel16&amp;level=l13-loading-docks</pre></code><button type="button" class="copy" data-copy="#r3">Copy</button></div></div>
+      <div class="recipe"><h3>Level screenshots (toon or 16-bit)</h3><div class="cmd"><code id="r4"><pre style="margin:0">tools/shots-levels.sh --style pixel16</pre></code><button type="button" class="copy" data-copy="#r4">Copy</button></div></div>
+      <div class="recipe"><h3>Web build (single-file HTML)</h3><div class="cmd"><code id="r5"><pre style="margin:0">npm run build</pre></code><button type="button" class="copy" data-copy="#r5">Copy</button></div></div>
+      <div class="recipe"><h3>Preview this site locally</h3><div class="cmd"><code id="r6"><pre style="margin:0">node tools/build-pages.mjs
+cd out/pages &amp;&amp; python3 -m http.server 8771</pre></code><button type="button" class="copy" data-copy="#r6">Copy</button></div></div>
+  <p class="sub">URL options: <code>?autostart=1</code> skips the title, <code>&amp;bot=1</code> lets the autopilot play, <code>&amp;level=&lt;id&gt;</code> jumps to a department, <code>&amp;seed=N</code> fixes the seed, <code>&amp;style=pixel16</code> selects 16-bit art.</p>
+</section>
+
+<section class="wrap" id="tools">
+  <h2>Tools</h2><p class="sub">Zero-dependency helpers that ship in <code>tools/</code>.</p>
+  <div class="tblwrap"><table class="depts"><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody id="tools-body"></tbody></table></div>
+</section>
+
+<section class="wrap" id="docs">
+  <h2>Documentation hub</h2><p class="sub">Rendered right here (GitHub-flavoured Markdown, sanitized). Every document can be downloaded raw.</p>
+  <div class="grid">
+      <article class="card"><span class="tag">README.md</span><h3>README</h3><p>What the game is, features, screenshots, how to run and test.</p>
+        <a class="btn sm" href="?doc=README.md" data-md="README.md">Read here</a>
+        <a class="btn sm" href="md/README.md" download="README.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/README.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">ARCHITECTURE.md</span><h3>ARCHITECTURE</h3><p>Build spec and binding contract between sim, renderer, art, audio and UI.</p>
+        <a class="btn sm" href="?doc=ARCHITECTURE.md" data-md="ARCHITECTURE.md">Read here</a>
+        <a class="btn sm" href="md/ARCHITECTURE.md" download="ARCHITECTURE.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/ARCHITECTURE.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">HOW-TO-PLAY.md</span><h3>HOW-TO-PLAY</h3><p>Controls, curing patients, assist allies, pick-ups and tips.</p>
+        <a class="btn sm" href="?doc=docs/HOW-TO-PLAY.md" data-md="docs/HOW-TO-PLAY.md">Read here</a>
+        <a class="btn sm" href="md/docs/HOW-TO-PLAY.md" download="HOW-TO-PLAY.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/HOW-TO-PLAY.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">STORY.md</span><h3>STORY</h3><p>The Senior Day plot and the cast.</p>
+        <a class="btn sm" href="?doc=docs/STORY.md" data-md="docs/STORY.md">Read here</a>
+        <a class="btn sm" href="md/docs/STORY.md" download="STORY.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/STORY.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">QA.md</span><h3>QA</h3><p>QA report and what was checked.</p>
+        <a class="btn sm" href="?doc=docs/QA.md" data-md="docs/QA.md">Read here</a>
+        <a class="btn sm" href="md/docs/QA.md" download="QA.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/QA.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">BOTPLAY.md</span><h3>BOTPLAY</h3><p>The bot-play contract: how the autopilot clears every level.</p>
+        <a class="btn sm" href="?doc=docs/BOTPLAY.md" data-md="docs/BOTPLAY.md">Read here</a>
+        <a class="btn sm" href="md/docs/BOTPLAY.md" download="BOTPLAY.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/BOTPLAY.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">LEARNINGS.md</span><h3>LEARNINGS</h3><p>Mistakes, fixes and lessons from the build.</p>
+        <a class="btn sm" href="?doc=docs/LEARNINGS.md" data-md="docs/LEARNINGS.md">Read here</a>
+        <a class="btn sm" href="md/docs/LEARNINGS.md" download="LEARNINGS.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/LEARNINGS.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">PLAYBOOK.md</span><h3>PLAYBOOK</h3><p>Running an agent swarm to build a game like this.</p>
+        <a class="btn sm" href="?doc=docs/PLAYBOOK.md" data-md="docs/PLAYBOOK.md">Read here</a>
+        <a class="btn sm" href="md/docs/PLAYBOOK.md" download="PLAYBOOK.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/PLAYBOOK.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">KITS.md</span><h3>KITS</h3><p>Opt-in content kits (art, audio) and how to add them.</p>
+        <a class="btn sm" href="?doc=docs/KITS.md" data-md="docs/KITS.md">Read here</a>
+        <a class="btn sm" href="md/docs/KITS.md" download="KITS.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/KITS.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">MENU.md</span><h3>MENU</h3><p>Start and pause menu behaviour and keys.</p>
+        <a class="btn sm" href="?doc=docs/MENU.md" data-md="docs/MENU.md">Read here</a>
+        <a class="btn sm" href="md/docs/MENU.md" download="MENU.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/clubpharmacy/main/docs/MENU.md">GitHub raw</a></article>
+  </div>
+  <div class="viewer" id="md-viewer" hidden>
+    <div class="bar"><strong id="md-title"></strong>
+      <a class="btn sm" id="md-download" href="#" download>Download raw .md</a>
+      <a class="btn sm" id="md-raw" href="#">GitHub raw</a>
+      <a class="btn sm" id="md-github" href="#">View on GitHub</a>
+      <button class="btn sm" id="md-close" type="button">Close</button></div>
+    <article class="md" id="md-body"></article>
+  </div>
+</section>
+</main>
+
+<dialog id="lightbox" aria-label="Image preview"><img alt=""><p></p><button class="btn sm close" type="button">Close</button></dialog>
+<footer><div class="wrap">MIT licensed. Zero runtime dependencies. Original parody: no real brands, logos or superhero emblems.
+  <br><a href="https://github.com/bsommers/clubpharmacy">Source on GitHub</a></div></footer>
+<script type="module" src="assets/js/site.js"></script>
+</body>
+</html>

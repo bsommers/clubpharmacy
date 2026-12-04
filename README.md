@@ -1,5 +1,7 @@
 # Mams Club: Ned the Pharmacist
 
+**[Project site and docs](https://bsommers.github.io/clubpharmacy/)** | **[Play in your browser](https://bsommers.github.io/clubpharmacy/play/)**
+
 It is **Senior Day + Double-Coupon Day + Flu-Shot Day** at the Mams Club warehouse store, all at once. Perring Parkway Pete
 hijacked the medicine truck and started a rumour that the pharmacy is out of everything. Ned the Pharmacist vaults the counter,
 fights through 13 departments to the loading docks, and cures patients with prescription bags on the way.
