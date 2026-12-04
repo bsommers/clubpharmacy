@@ -1,0 +1,16 @@
+.tracker/
+out/
+dist/
+assets-cache/
+*.log
+node_modules/
+docs/CHECKPOINT.md
+docs/swarm/prompts/
+docs/swarm/progress/
+
+# project-level swe-skills install (scripts/install.sh --project); not part of the game
+.claude/skills/
+.agents/
+.cursor/
+.opencode/
+.pi/

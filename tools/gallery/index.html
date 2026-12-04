@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Art gallery</title>
+<style>html,body{margin:0;background:#c9c4bb}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+// Art QA gallery (architect tool). Serve the repo root (node tools/serve.mjs) and open, or screenshot with tools/shot.mjs:
+//   ?char=<id>            every pose of one character (4x4 grid, phase ?phase=0.45, t ?t=0.3, ?variant=)
+//   ?module=heroes|villains|shoppers   every character of a module, idle + attack3 + calm
+//   ?stage=<levelId>&cam=<x>&len=<length>   one stage at camera x, with a few placeholder actors on the floor for scale
+//   ?props=1             every prop, pickup and projectile
+// Sets window.__ready = true (or window.__error = message) when done; shot.mjs: --wait-for "window.__ready||window.__error".
+import { getChar } from '../../src/art/chars/index.js';
+import { CHARS as H } from '../../src/art/chars/heroes.js';
+import { CHARS as V } from '../../src/art/chars/villains.js';
+import { CHARS as S } from '../../src/art/chars/shoppers.js';
+import { getStage } from '../../src/art/stages/index.js';
+import { PROPS, PICKUPS, PROJECTILES } from '../../src/art/props.js';
+import { POSES } from '../../src/art/biped.js';
+import { VIEW, project } from '../../src/core/view.js';
+import { softShadow } from '../../src/art/vec.js';
+const q = new URLSearchParams(location.search), c = document.getElementById('c'), g = c.getContext('2d');
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+function drawChar(ch, x, y, s, a) {
+  g.save(); g.translate(x, y); g.scale(s, s); softShadow(g, ch.width * 0.55 || 30);
+  g.save(); ch.draw(g, { pose: 'idle', phase: 0.45, t: 0.3, face: 1, flash: 0, variant: null, hp01: 1, ...a }); g.restore(); g.restore();
+}
+function label(t, x, y) { g.fillStyle = '#111'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText(t, x, y); }
+try {
+  g.fillStyle = '#c9c4bb'; g.fillRect(0, 0, 1280, 720);
+  if (q.has('char')) {
+    const ch = getChar(q.get('char')), cols = 8, cw = 160, rh = 360, s = Math.min(1, 300 / (ch.height || 160));
+    POSES.forEach((p, i) => { const x = 80 + (i % cols) * cw, y = 330 + Math.floor(i / cols) * rh; drawChar(ch, x, y, s, { pose: p, phase: num('phase', 0.45), t: num('t', 0.3), variant: q.get('variant') }); label(p, x, y + 22); });
+    label(`${ch.id}${ch.placeholder ? ' (PLACEHOLDER)' : ''}  h=${ch.height}`, 640, 704);
+  } else if (q.has('module')) {
+    const list = { heroes: H, villains: V, shoppers: S }[q.get('module')] || [], per = Math.max(1, list.length), cw = 1280 / Math.min(per, 10);
+    list.forEach((ch, i) => { const col = i % 10, row = Math.floor(i / 10), x = cw * (col + 0.5), y = 320 + row * 350, s = Math.min(1, 280 / (ch.height || 160));
+      drawChar(ch, x, y, s, { pose: q.get('pose') || 'idle', variant: q.get('variant') }); label(ch.id, x, y + 22); });
+  } else if (q.has('stage')) {
+    const st = getStage(q.get('stage')), cam = num('cam', 0), len = num('len', 6000), t = num('t', 1);
+    st.drawSky?.(g, VIEW, cam, t);
+    for (const L of st.layers || []) { g.save(); L.draw(g, cam, VIEW, t, len); g.restore(); }
+    g.save(); st.drawBackWall?.(g, cam, VIEW, t, len); g.restore();
+    g.save(); st.drawFloor?.(g, cam, VIEW, t, len); g.restore();
+    for (const [dx, z, id] of [[300, 60, 'ned'], [700, 160, 'cart-rammer'], [1000, 280, 'impatient-patient']]) {
+      const p = project(cam + dx, 0, z, cam), ch = getChar(id); drawChar(ch, p.sx, p.sy, p.s, {});
+    }
+    g.save(); st.drawForeground?.(g, cam, VIEW, t, len); g.restore();
+    label(`${st.id} cam=${cam}`, 640, 714);
+  } else if (q.has('props')) {
+    let i = 0; const cell = (name, fn) => { const x = 70 + (i % 12) * 105, y = 120 + Math.floor(i / 12) * 150; g.save(); g.translate(x, y); fn(); g.restore(); label(name, x, y + 20); i++; };
+    for (const [k, v] of Object.entries(PROPS)) cell(k, () => { const s = Math.min(1, 90 / Math.max(v.w || 90, v.h || 90)); g.scale(s, s); v.draw(g, { broken: false, t: 0.3, hp01: 1 }); });
+    for (const [k, v] of Object.entries(PROPS)) cell(k + ' (broken)', () => { const s = Math.min(1, 90 / Math.max(v.w || 90, v.h || 90)); g.scale(s, s); v.draw(g, { broken: true, t: 0.3, hp01: 0 }); });
+    for (const [k, v] of Object.entries(PICKUPS)) cell(k, () => v.draw(g, { t: 0.3 }));
+    for (const [k, v] of Object.entries(PROJECTILES)) cell(k, () => v.draw(g, { t: 0.3, spin: 0.5 }));
+  }
+  window.__ready = true;
+} catch (e) { window.__error = String(e && e.stack || e); console.error(e); g.fillStyle = '#b00'; g.font = '16px monospace'; g.fillText(window.__error.slice(0, 160), 10, 30); }
+</script></body></html>
