@@ -1,6 +1,24 @@
 // L1 Pharmacy: clinical teal/white, counter windows, pill-bottle shelving, vaccine fridge.
 import { makeStage, box, ell, text, racking, rng, INK } from './_shared-a.js';
-const pill = (c, x, y, col) => { box(c, x, y - 26, 14, 26, col, 2); box(c, x - 1, y - 31, 16, 7, '#f5f5f5', 2); };
+// Fill (and optionally ink-outline) a group of same-colour rects with one path each instead of one fillRect+strokeRect per rect.
+function rects(c, fill, lw, n, gen) {
+  c.beginPath(); gen((x, y, w, h) => c.rect(x, y, w, h));
+  c.fillStyle = fill; c.fill();
+  if (lw) { c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); }
+}
+const PILL_COLS = ['#e8782a', '#e8782a', '#f2b632', '#d6455d', '#2a6fb0'];
+// One shelf of 22 pill bottles drawn in 4 batched passes (colour fills, body outlines, cap fills, cap outlines): same pixels and order as per-bottle box() calls, ~90 fewer draw calls.
+function shelfPills(c, x, s, r) {
+  const y = -86 - s * 52, byCol = {};
+  for (let p = 0; p < 22; p++) { const col = PILL_COLS[(p * 7 + s * 3 + (r() * 3 | 0)) % 5]; (byCol[col] || (byCol[col] = [])).push(x + 40 + p * 21); }
+  c.lineWidth = 2; c.strokeStyle = INK;
+  c.beginPath();
+  for (const col in byCol) { c.beginPath(); for (const px of byCol[col]) c.rect(px, y - 26, 14, 26); c.fillStyle = col; c.fill(); }
+  c.beginPath(); for (const col in byCol) for (const px of byCol[col]) c.rect(px, y - 26, 14, 26);
+  c.stroke();
+  c.beginPath(); for (const col in byCol) for (const px of byCol[col]) c.rect(px - 1, y - 31, 16, 7);
+  c.fillStyle = '#f5f5f5'; c.fill(); c.stroke();
+}
 export const STAGE = makeStage({
   id: 'l01-pharmacy', name: 'pharmacy', period: 560, wallH: 270, lightTint: '#e9fff8', lightCone: 0.08,
   palette: { wall: '#cfe6e2', floor: '#bfc6c4', accent: '#1f9d8b', ink: '#103a36' },
@@ -16,13 +34,16 @@ export const STAGE = makeStage({
       text(c, w0(i) ? 'PICK UP' : 'DROP OFF', x + 160, -170, 20, '#fff'); box(c, x + 150, -268, 220, 40, '#1f9d8b', 3); text(c, 'Mams Pharmacy', x + 260, -248, 22, '#fff');
       ell(c, x + 430, -150, 16, 16, '#e8f8f4', 2.5); text(c, 'Rx', x + 430, -150, 14, '#1f9d8b');
     } else if (k === 1) { // pill shelving wall
-      for (let s = 0; s < 4; s++) { box(c, x + 30, -80 - s * 52, 480, 7, '#8d98a0', 2); for (let p = 0; p < 22; p++) pill(c, x + 40 + p * 21, -86 - s * 52, ['#e8782a', '#e8782a', '#f2b632', '#d6455d', '#2a6fb0'][(p * 7 + s * 3 + (r() * 3 | 0)) % 5]); }
+      for (let s = 0; s < 4; s++) { box(c, x + 30, -80 - s * 52, 480, 7, '#8d98a0', 2); shelfPills(c, x, s, r); }
       box(c, x + 30, -300, 480, 36, '#2a6fb0', 3); text(c, 'COUGH & COLD', x + 270, -282, 22, '#fff');
     } else { // vaccine cooler + chairs
       box(c, x + 60, -200, 150, 200, '#e9eef0', 3); box(c, x + 72, -188, 126, 150, '#a7e1f0', 2.5); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(x + 80, -184, 14, 140);
-      for (let s = 0; s < 3; s++) for (let p = 0; p < 4; p++) box(c, x + 86 + p * 28, -80 - s * 40, 16, 28, '#ffffff', 2);
-      text(c, 'FLU SHOTS', x + 135, -228, 20, '#d6455d'); 
-      for (let q = 0; q < 3; q++) { const qx = x + 280 + q * 70; box(c, qx, -50, 50, 12, '#2a6fb0', 2); box(c, qx + 4, -88, 42, 38, '#3b82cc', 2); box(c, qx + 6, -38, 6, 38, INK, 0); box(c, qx + 38, -38, 6, 38, INK, 0); }
+      rects(c, '#ffffff', 2, 12, (add) => { for (let s = 0; s < 3; s++) for (let p = 0; p < 4; p++) add(x + 86 + p * 28, -80 - s * 40, 16, 28); });
+      text(c, 'FLU SHOTS', x + 135, -228, 20, '#d6455d');
+      // chairs: seats, backs, legs each batched across the 3 chairs (they do not overlap, so order is unchanged)
+      rects(c, '#2a6fb0', 2, 3, (add) => { for (let q = 0; q < 3; q++) add(x + 280 + q * 70, -50, 50, 12); });
+      rects(c, '#3b82cc', 2, 3, (add) => { for (let q = 0; q < 3; q++) add(x + 284 + q * 70, -88, 42, 38); });
+      rects(c, INK, 0, 6, (add) => { for (let q = 0; q < 3; q++) { add(x + 286 + q * 70, -38, 6, 38); add(x + 318 + q * 70, -38, 6, 38); } });
     }
   },
 });
