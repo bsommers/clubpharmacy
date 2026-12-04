@@ -1,0 +1,79 @@
+{
+ "id": "ned",
+ "frameW": 312,
+ "frameH": 240,
+ "anchorX": 190.5,
+ "anchorY": 222,
+ "scale": 1,
+ "poses": {
+  "idle": {
+   "row": 0,
+   "frames": 6,
+   "fps": 3.6
+  },
+  "walk": {
+   "row": 1,
+   "frames": 6,
+   "fps": 10.8
+  },
+  "attack1": {
+   "row": 2,
+   "frames": 6
+  },
+  "attack2": {
+   "row": 3,
+   "frames": 6
+  },
+  "attack3": {
+   "row": 4,
+   "frames": 6
+  },
+  "jump": {
+   "row": 5,
+   "frames": 1
+  },
+  "jumpAttack": {
+   "row": 6,
+   "frames": 1
+  },
+  "hurt": {
+   "row": 7,
+   "frames": 6
+  },
+  "down": {
+   "row": 8,
+   "frames": 1
+  },
+  "getup": {
+   "row": 9,
+   "frames": 6
+  },
+  "ko": {
+   "row": 10,
+   "frames": 1
+  },
+  "special": {
+   "row": 11,
+   "frames": 12
+  },
+  "throw": {
+   "row": 12,
+   "frames": 6
+  },
+  "taunt": {
+   "row": 13,
+   "frames": 6,
+   "fps": 6
+  },
+  "calm": {
+   "row": 14,
+   "frames": 6,
+   "fps": 9
+  },
+  "enter": {
+   "row": 15,
+   "frames": 6,
+   "fps": 3.6
+  }
+ }
+}
