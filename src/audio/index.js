@@ -2,6 +2,7 @@
 import { describeSfx, scheduleVoices, scheduleSong, describeSong } from '../kits/audio-kit/index.js';
 import { SFX, EVENT_SFX } from './sfx.js';
 import { songFor } from './songs.js';
+import { assertFlavor, flavorVoices } from './flavor.js';
 
 export { SFX, SFX_NAMES } from './sfx.js';
 export { SONGS, SONG_IDS, songFor } from './songs.js';
@@ -23,7 +24,7 @@ export function drumVoices(song) {
 export function createAudio(bus, { ctxFactory, random = Math.random, setTimer = globalThis.setInterval, clearTimer = globalThis.clearInterval } = {}) {
   let ctx = null, master = null, musicBus = null, sfxBus = null, muted = false;
   const vol = { music: 0.5, sfx: 0.8 };
-  let wanted = null, levelMusic = null, playing = null, timer = null;
+  let wanted = null, levelMusic = null, playing = null, timer = null, flavor = 'default';
   const cache = new Map();
 
   const applyGains = () => {
@@ -36,7 +37,7 @@ export function createAudio(bus, { ctxFactory, random = Math.random, setTimer = 
   };
   function play(name) {
     if (!ctx || muted || !Object.hasOwn(SFX, name)) return;
-    try { scheduleVoices(ctx, sfxBus, voicesOf(name), ctx.currentTime + 0.01, { gain: 0.9 + random() * 0.2 }); } catch { /* audio must never crash the game */ }
+    try { scheduleVoices(ctx, sfxBus, flavorVoices(voicesOf(name), flavor), ctx.currentTime + 0.01, { gain: 0.9 + random() * 0.2 }); } catch { /* audio must never crash the game */ }
   }
   function stopMusic() {
     if (timer != null) { clearTimer(timer); timer = null; }
@@ -45,7 +46,7 @@ export function createAudio(bus, { ctxFactory, random = Math.random, setTimer = 
   function schedulePass(song, t) {
     const pg = ctx.createGain(); pg.connect(musicBus);              // per-pass bus: disconnecting it silences queued drums too
     const h = scheduleSong(ctx, pg, song, t), len = h.length;
-    scheduleVoices(ctx, pg, drumVoices(song), t, { gain: 1 });
+    scheduleVoices(ctx, pg, flavorVoices(drumVoices(song), flavor), t, { gain: 1 });
     return { handles: [h, { stop() { try { pg.disconnect(); } catch { /* gone */ } } }], len, end: t + len };
   }
   function startMusic(id) {
@@ -73,6 +74,7 @@ export function createAudio(bus, { ctxFactory, random = Math.random, setTimer = 
     setMusic(id) { wanted = id || null; if (ctx) startMusic(wanted); },
     setVolume(v = {}) { if (typeof v.music === 'number') vol.music = Math.min(1, Math.max(0, v.music)); if (typeof v.sfx === 'number') vol.sfx = Math.min(1, Math.max(0, v.sfx)); applyGains(); },
     mute(b) { muted = !!b; applyGains(); },
+    setFlavor(name) { flavor = assertFlavor(name); },
     play,
     get playingMusic() { return playing ? playing.id : wanted; },
   };
