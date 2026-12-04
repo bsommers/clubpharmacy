@@ -47,7 +47,7 @@ try {
     g.save(); st.drawForeground?.(g, cam, VIEW, t, len); g.restore();
     label(`${st.id} cam=${cam}`, 640, 714);
   } else if (q.has('props')) {
-    let i = 0; const cell = (name, fn) => { const x = 70 + (i % 12) * 105, y = 120 + Math.floor(i / 12) * 150; g.save(); g.translate(x, y); fn(); g.restore(); label(name, x, y + 20); i++; };
+    let i = 0; const cell = (name, fn) => { const x = 50 + (i % 14) * 90, y = 110 + Math.floor(i / 14) * 150; g.save(); g.translate(x, y); fn(); g.restore(); label(name, x, y + 20); i++; };
     for (const [k, v] of Object.entries(PROPS)) cell(k, () => { const s = Math.min(1, 90 / Math.max(v.w || 90, v.h || 90)); g.scale(s, s); v.draw(g, { broken: false, t: 0.3, hp01: 1 }); });
     for (const [k, v] of Object.entries(PROPS)) cell(k + ' (broken)', () => { const s = Math.min(1, 90 / Math.max(v.w || 90, v.h || 90)); g.scale(s, s); v.draw(g, { broken: true, t: 0.3, hp01: 0 }); });
     for (const [k, v] of Object.entries(PICKUPS)) cell(k, () => v.draw(g, { t: 0.3 }));

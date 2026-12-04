@@ -45,10 +45,20 @@ RS=(rsync -a --delete -e "${SSH[*]}"
 "${SSH[@]}" "$HOST" "mkdir -p $RDIR"
 "${RS[@]}" ./ "$HOST:$RDIR/"
 CMD=$(printf '%q ' "$@")
+# Remote jobs show up on the swarm trackers (game-factory dashboard and metatrack read .tracker/events/<id>.jsonl) as lane "<host>-<slot>".
+LANE="$HOST-$SLOT" T0=$(date +%s)
+track() { # state pct msg
+  [ "${REXEC_TRACK:-1}" = 1 ] || return 0
+  mkdir -p .tracker/events
+  python3 -c 'import json,sys,datetime;print(json.dumps({"t":datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z"),"agent":sys.argv[1],"state":sys.argv[2],"pct":int(sys.argv[3]),"msg":sys.argv[4],"host":sys.argv[5],"remote":True}))' \
+    "$LANE" "$1" "$2" "$3" "$HOST" >> ".tracker/events/$LANE.jsonl" 2>/dev/null || true
+}
+SHOWN="$*"; track start 0 "$HOST: ${SHOWN:0:120}"
 set +e
 "${SSH[@]}" "$HOST" "cd $RDIR && export SCRATCH=\$HOME/$BASE/.scratch-$SLOT REXEC_REMOTE=1 ${REXEC_ENV:-} && mkdir -p \$SCRATCH && bash -lc $(printf '%q' "$CMD")"
 CODE=$?
 set -e
+if [ "$CODE" = 0 ]; then track done 100 "$HOST ok in $(( $(date +%s) - T0 ))s: ${SHOWN:0:100}"; else track failed 100 "$HOST exit $CODE after $(( $(date +%s) - T0 ))s: ${SHOWN:0:100}"; fi
 if [ "$NOPULL" = 0 ]; then
   for p in "${PULLS[@]}"; do
     [[ "$p" != /* && "$p" != *..* ]] || { echo "rexec: refusing pull path '$p'" >&2; continue; }

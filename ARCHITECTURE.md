@@ -219,9 +219,10 @@ events in §4.6 and lazily creates the AudioContext on `unlock()` (first key or 
   All procedural, every loop 16–32 bars, mixed under SFX.
 
 ## 10. Lore, story text, docs — owner `lore-docs`
-`src/lore/lore.json` (`lore/v1`: world + every character with role and description; `art: []`), `src/story/dialogue.js` (ending
-text, tutorial tips, between-level store PA announcements as `PA_LINES`), README.md (pitch, controls, screenshots placeholder, credits),
-`docs/HOW-TO-PLAY.md`, `docs/STORY.md`.
+`src/lore/lore.json` (`lore/v1`: world + all 36 `CHAR_IDS` with role `player|ally|npc|enemy|boss` and description; `art: []`; checked by
+`node tools/validate-lore.mjs`), README.md (pitch, features, controls, 13-level table with bosses, run/build/verify, credits, and a
+`<!-- screenshots -->` marker for QA), `docs/HOW-TO-PLAY.md`, `docs/STORY.md`. Not yet written: `src/story/dialogue.js`
+(ending text, tips, `PA_LINES`); nothing imports it yet.
 
 ## 11. Factory game type `brawler-2.5d` (game-factory worktree /datanapps/game-factory-wt-ss25d) — owner `factory`
 Extract the reusable parts into game-factory on branch `feat/sidescroller-2.5d`:

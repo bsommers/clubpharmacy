@@ -46,7 +46,9 @@ Rules:
 15. OFFLOAD heavy commands to the om1 build host (24 cores): screenshots, botplay sweeps, `npm test`, `npm run verify`, builds,
     audio renders. Run them as `tools/remote/rexec.sh --slot {{id}} -- <command>` (syncs the repo to om1, runs, pulls `out/` back;
     add `--pull <path>` for other outputs; `--local-fallback` if om1 is down). Run quick single-file checks (`node --check`,
-    one small unit test) locally. Give screenshot output paths under out/ so they come back.
+    one small unit test) locally. Give screenshot output paths under out/ so they come back. Inside a rexec command do NOT set
+    SCRATCH (rexec sets one on om1; /datanapps does not exist there) and wrap compound commands in `bash -c '...'`. Remote jobs
+    appear on the trackers as lane `om1-<slot>`.
 14. Original content only: no real brands, logos or existing superhero emblems; parody names are fine.
 
 Your task:

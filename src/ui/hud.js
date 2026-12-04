@@ -1,0 +1,214 @@
+// HUD (ARCHITECTURE.md section 8): drawn on the game canvas after the renderer, from snapshot() data only.
+// Pure helpers are exported for tests; createHud() holds only cosmetic state (portrait cache, KO/cure tally).
+import { VIEW } from '../core/view.js';
+import { getChar } from '../art/chars/index.js';
+
+const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+const NAVY = '#16264a', RED = '#c8102e', GOLD = '#ffd23f', INK = '#1a1a1a';
+
+// ---- pure helpers -------------------------------------------------------------------------------------------------------
+export const formatScore = (n) => String(Math.max(0, Math.floor(Number(n) || 0))).padStart(7, '0');
+export function formatTime(s) {
+  const t = Math.max(0, Math.floor(Number(s) || 0));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+/** Which full-screen state the HUD is in: 'playing' | 'clear' | 'ending' | 'gameover'. */
+export function screenState(snap, isLastLevel = false) {
+  const o = snap?.outcome;
+  if (!o) return 'playing';
+  if (o.win) return isLastLevel ? 'ending' : 'clear';
+  return 'gameover';
+}
+/** Typewriter reveal of dialogue text: ~42 characters per second. */
+export const revealText = (text, t) => String(text ?? '').slice(0, Math.max(0, Math.floor((t ?? 0) * 42)));
+/** Title card opacity 0..1 over the first 3 seconds of a level (fade in, hold, fade out). */
+export function titleCardAlpha(t) {
+  if (!(t >= 0) || t > 3.2) return 0;
+  return t < 0.4 ? t / 0.4 : t < 2.5 ? 1 : Math.max(0, (3.2 - t) / 0.7);
+}
+/** Pulsing alpha for the GO arrow. */
+export const goPulse = (t) => 0.55 + 0.45 * Math.sin(t * 8);
+/** Combo counter scale pop: big on increase, settles to 1. */
+export const comboScale = (combo, sinceChange) => 1 + Math.max(0, 0.5 - sinceChange * 2) * (combo >= 2 ? 1 : 0);
+export const hpFraction = (hp, maxHp) => (maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0);
+export function hpColor(f) { return f > 0.5 ? '#3fb950' : f > 0.25 ? '#f2b02d' : '#e63946'; }
+/** Split text into lines no wider than max chars (word wrap, deterministic, no canvas needed). */
+export function wrapText(text, max = 52) {
+  const lines = []; let cur = '';
+  for (const w of String(text ?? '').split(/\s+/)) {
+    if (cur && (cur + ' ' + w).length > max) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+/** KO / cure counters fed by bus events (cures count as cleared foes, shown separately on the tally). */
+export function createStats() {
+  const s = { kos: 0, cures: 0 };
+  return { get kos() { return s.kos; }, get cures() { return s.cures; }, reset() { s.kos = 0; s.cures = 0; },
+    onEvent(type) { if (type === 'ko') s.kos++; else if (type === 'cure') s.cures++; } };
+}
+
+// ---- drawing helpers ----------------------------------------------------------------------------------------------------
+function text(ctx, str, x, y, size, color = '#fff', align = 'left', outline = 5) {
+  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  if (outline) { ctx.lineWidth = outline; ctx.strokeStyle = INK; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function panel(ctx, x, y, w, h, r = 10, fill = '#0e1730e6', stroke = GOLD) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke();
+}
+function bar(ctx, x, y, w, h, f, col, back = '#2b0f14') {
+  ctx.fillStyle = back; ctx.fillRect(x, y, w, h); ctx.fillStyle = col; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#ffffff40'; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h * 0.35);
+}
+
+export function createHud() {
+  const stats = createStats();
+  const portraits = new Map();
+  let lastCombo = 0, comboT = 9;
+
+  function renderPortrait(g, id, size) {
+    const ch = getChar(id), H = ch.height || 150, k = size / (H * 0.4);
+    g.save();
+    const bg = g.createLinearGradient(0, 0, 0, size); bg?.addColorStop?.(0, '#41578f'); bg?.addColorStop?.(1, '#16264a');
+    g.fillStyle = bg ?? '#41578f'; g.fillRect(0, 0, size, size);
+    g.beginPath(); g.rect(0, 0, size, size); g.clip();
+    g.translate(size * 0.42, H * k + size * 0.05); g.scale(k, k);
+    try { ch.draw(g, { pose: 'idle', phase: 0, t: 0, face: 1, flash: 0, variant: undefined, hp01: 1 }); } catch { /* art may be unfinished */ }
+    g.restore();
+  }
+  /** Head-and-shoulders crop of a character (cached to a small canvas; live draw when no DOM). */
+  function portrait(ctx, id, x, y, size, border = GOLD) {
+    const key = `${id}@${size}`;
+    let c = portraits.get(key);
+    if (!c && typeof document !== 'undefined') {
+      const cv = document.createElement('canvas'); cv.width = cv.height = size;
+      const g = typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+      if (g) { renderPortrait(g, id, size); c = cv; portraits.set(key, c); }
+    }
+    ctx.save(); ctx.translate(x, y);
+    if (c) ctx.drawImage(c, 0, 0); else { ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.clip(); renderPortrait(ctx, id, size); }
+    ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = border; ctx.strokeRect(x, y, size, size);
+  }
+
+  function drawTop(ctx, snap) {
+    const P = snap.player ?? {};
+    panel(ctx, 12, 10, 470, 128);
+    portrait(ctx, P.id ?? 'ned', 22, 20, 88);
+    const f = hpFraction(P.hp, P.maxHp);
+    text(ctx, 'NED', 124, 40, 22, GOLD);
+    for (let i = 0; i < Math.max(0, snap.lives ?? 0); i++) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(196 + i * 26, 31, 9, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+    bar(ctx, 124, 48, 340, 24, f, hpColor(f));
+    text(ctx, `${Math.max(0, Math.ceil(P.hp ?? 0))} / ${P.maxHp ?? 0}`, 294, 67, 16, '#fff', 'center', 4);
+    // prescription bags
+    text(ctx, 'RX', 124, 100, 18, '#9fe4ff', 'left', 4);
+    for (let i = 0; i < Math.min(9, P.bags ?? 0); i++) {
+      const bx = 160 + i * 18; ctx.fillStyle = '#f4f4f0'; ctx.fillRect(bx, 84, 13, 18); ctx.fillStyle = RED; ctx.fillRect(bx, 84, 13, 5);
+      ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.strokeRect(bx, 84, 13, 18);
+    }
+    // assist meter with the ally's face
+    const m = Math.max(0, Math.min(100, P.meter ?? 0)), full = m >= 100;
+    if (P.assistId) portrait(ctx, P.assistId, 124, 108, 24, full ? GOLD : '#7788aa');
+    bar(ctx, 154, 114, 310, 14, m / 100, full ? GOLD : '#4cc9f0', '#10203a');
+    if (full) text(ctx, 'ASSIST READY!  (B)', 309, 126, 13, INK, 'center', 0);
+  }
+
+  function drawRight(ctx, snap, dt) {
+    panel(ctx, VIEW.w - 262, 10, 250, 58);
+    text(ctx, 'SCORE', VIEW.w - 250, 32, 16, '#9fe4ff', 'left', 3);
+    text(ctx, formatScore(snap.score), VIEW.w - 24, 56, 34, '#fff', 'right');
+    const c = snap.combo ?? 0;
+    if (c !== lastCombo) { lastCombo = c; comboT = 0; } else comboT += dt;
+    if (c >= 2) {
+      const k = comboScale(c, comboT);
+      ctx.save(); ctx.translate(VIEW.w - 24, 118); ctx.scale(k, k);
+      text(ctx, `${c} HIT COMBO!`, 0, 0, 30, c >= 6 ? '#ff6b6b' : GOLD, 'right'); ctx.restore();
+    }
+  }
+
+  function drawBoss(ctx, snap) {
+    const b = snap.boss; if (!b) return;
+    const w = 600, x = (VIEW.w - w) / 2, y = 22;
+    text(ctx, String(b.name ?? 'BOSS').toUpperCase(), VIEW.w / 2, y, 24, '#ff8a8a', 'center');
+    bar(ctx, x, y + 8, w, 20, hpFraction(b.hp, b.maxHp), '#e63946');
+  }
+
+  function drawGo(ctx, snap) {
+    if (!snap.cam?.go) return;
+    const a = goPulse(snap.t), x = VIEW.w - 150 + Math.sin(snap.t * 8) * 10;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, 300);
+    ctx.fillStyle = GOLD; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-70, -26); ctx.lineTo(10, -26); ctx.lineTo(10, -52); ctx.lineTo(68, 0); ctx.lineTo(10, 52); ctx.lineTo(10, 26); ctx.lineTo(-70, 26); ctx.closePath();
+    ctx.stroke(); ctx.fill(); ctx.restore();
+    text(ctx, 'GO', x - 24, 310, 34, INK, 'center', 0);
+  }
+
+  function drawDialogue(ctx, d) {
+    const y = VIEW.h - 170, h = 150;
+    panel(ctx, 80, y, VIEW.w - 160, h, 14, '#0e1730f2');
+    portrait(ctx, d.who, 98, y + 16, 118);
+    const ch = getChar(d.who);
+    text(ctx, String(ch?.name ?? d.who).toUpperCase(), 238, y + 38, 24, GOLD);
+    const lines = wrapText(revealText(d.text, d.t ?? 9), 58);
+    lines.slice(0, 3).forEach((l, i) => text(ctx, l, 238, y + 74 + i * 32, 25, '#fff', 'left', 0));
+    text(ctx, 'any button >', VIEW.w - 100, y + h - 12, 14, '#9fb0d8', 'right', 0);
+  }
+
+  function drawTitleCard(ctx, snap, meta) {
+    const a = titleCardAlpha(snap.t); if (a <= 0 || !meta) return;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = '#000a'; ctx.fillRect(0, 230, VIEW.w, 150);
+    ctx.fillStyle = RED; ctx.fillRect(0, 230, VIEW.w, 6); ctx.fillRect(0, 374, VIEW.w, 6);
+    text(ctx, `DEPARTMENT ${meta.order ?? ''}`.trim(), VIEW.w / 2, 275, 24, '#9fe4ff', 'center', 4);
+    text(ctx, String(meta.title ?? meta.id ?? '').toUpperCase(), VIEW.w / 2, 330, 56, '#fff', 'center', 8);
+    if (meta.subtitle) text(ctx, meta.subtitle, VIEW.w / 2, 362, 22, GOLD, 'center', 4);
+    ctx.restore();
+  }
+
+  function drawBanner(ctx, snap) {
+    const b = snap.banner; if (!b?.text) return;
+    const a = Math.min(1, (b.t ?? 1) * 3, 1);
+    ctx.save(); ctx.globalAlpha = a; text(ctx, String(b.text), VIEW.w / 2, 210, 54, GOLD, 'center', 8); ctx.restore();
+  }
+
+  function overlay(ctx, title, color, lines, prompt) {
+    ctx.fillStyle = '#000b'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+    panel(ctx, 340, 140, 600, 440, 18, '#0e1730f5', color);
+    text(ctx, title, VIEW.w / 2, 215, 52, color, 'center', 8);
+    lines.forEach(([k, v], i) => { text(ctx, k, 420, 290 + i * 50, 28, '#9fe4ff', 'left', 4); text(ctx, v, 860, 290 + i * 50, 30, '#fff', 'right', 4); });
+    text(ctx, prompt, VIEW.w / 2, 550, 22, GOLD, 'center', 4);
+  }
+
+  function drawEnding(ctx, snap, meta) {
+    ctx.fillStyle = '#0a0f22f2'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+    portrait(ctx, 'ned', 400, 90, 150); portrait(ctx, 'lady-melanie', 730, 90, 150);
+    text(ctx, 'THE SHIPMENT IS BACK!', VIEW.w / 2, 300, 52, GOLD, 'center', 8);
+    text(ctx, 'Lady Melanie finally gets her blood-pressure pills.', VIEW.w / 2, 350, 28, '#fff', 'center', 4);
+    text(ctx, 'Mams Club is safe, thanks to Ned the Pharmacist.', VIEW.w / 2, 392, 28, '#fff', 'center', 4);
+    const rows = [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['FINAL SCORE', formatScore(snap.score)]];
+    rows.forEach(([k, v], i) => { text(ctx, k, 460, 460 + i * 40, 26, '#9fe4ff', 'left', 4); text(ctx, v, 820, 460 + i * 40, 28, '#fff', 'right', 4); });
+    text(ctx, 'ENTER: back to the title', VIEW.w / 2, 660, 24, GOLD, 'center', 4);
+  }
+
+  return {
+    stats,
+    onEvent: (type, p) => stats.onEvent(type, p),
+    reset() { stats.reset(); lastCombo = 0; comboT = 9; },
+    /** draw(ctx, snapshot, levelMeta, { dt, isLast }) */
+    draw(ctx, snap, meta, o = {}) {
+      if (!snap) return;
+      const dt = Math.min(0.1, o.dt ?? 1 / 60), st = screenState(snap, !!o.isLast);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none';
+      try {
+        if (st === 'ending') { drawEnding(ctx, snap, meta); return; }
+        drawTop(ctx, snap); drawRight(ctx, snap, dt); drawBoss(ctx, snap); drawGo(ctx, snap);
+        drawTitleCard(ctx, snap, meta); drawBanner(ctx, snap);
+        if (snap.dialogue) drawDialogue(ctx, snap.dialogue);
+        if (st === 'clear') overlay(ctx, 'STAGE CLEAR!', GOLD, [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['SCORE', formatScore(snap.score)]], 'ENTER: next department');
+        else if (st === 'gameover') overlay(ctx, 'GAME OVER', '#ff6b6b', [['TIME', formatTime(snap.t)], ['SCORE', formatScore(snap.score)]], 'ENTER: continue    ESC: menu');
+      } finally { ctx.restore(); }
+    },
+  };
+}
