@@ -4,6 +4,7 @@ import { VIEW } from '../core/view.js';
 import { getChar } from '../art/chars/index.js';
 import { getPChar } from '../pixel/chars/index.js';
 import { PAL } from '../pixel/pix.js';
+import { ENDING, pickTip, pickQuip } from '../story/dialogue.js';
 
 // 16-bit variant (ARCHITECTURE.md section 14): square panels, hard bars, nearest-neighbour portraits, pixel font when src/pixel/font.js exists.
 let PIXEL = false, pixFont = null;
@@ -219,20 +220,22 @@ export function createHud() {
     ctx.save(); ctx.globalAlpha = a; text(ctx, String(b.text), VIEW.w / 2, 210, 54, GOLD, 'center', 8); ctx.restore();
   }
 
-  function overlay(ctx, title, color, lines, prompt) {
+  function overlay(ctx, title, color, lines, prompt, note) {
     ctx.fillStyle = '#000b'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
     panel(ctx, 340, 140, 600, 440, 18, '#0e1730f5', color);
     text(ctx, title, VIEW.w / 2, 215, 52, color, 'center', 8);
     lines.forEach(([k, v], i) => { text(ctx, k, 420, 290 + i * 50, 28, '#9fe4ff', 'left', 4); text(ctx, v, 860, 290 + i * 50, 30, '#fff', 'right', 4); });
+    // note: a string or several; each wrapped, at most 3 lines in all between the stats and the prompt
+    if (note) [].concat(note).flatMap((n) => wrapText(n, 54)).slice(0, 3).forEach((l, i) => text(ctx, l, VIEW.w / 2, 466 + i * 25, 19, '#cfd8f0', 'center', 3));
     text(ctx, prompt, VIEW.w / 2, 550, 22, GOLD, 'center', 4);
   }
 
   function drawEnding(ctx, snap, meta) {
     ctx.fillStyle = '#0a0f22f2'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
     portrait(ctx, 'ned', 400, 90, 150); portrait(ctx, 'lady-melanie', 730, 90, 150);
-    text(ctx, 'THE SHIPMENT IS BACK!', VIEW.w / 2, 300, 52, GOLD, 'center', 8);
-    text(ctx, 'Lady Melanie finally gets her blood-pressure pills.', VIEW.w / 2, 350, 28, '#fff', 'center', 4);
-    text(ctx, 'Mams Club is safe, thanks to Ned the Pharmacist.', VIEW.w / 2, 392, 28, '#fff', 'center', 4);
+    text(ctx, ENDING.title, VIEW.w / 2, 290, 52, GOLD, 'center', 8);
+    ENDING.lines.forEach((l, i) => text(ctx, l, VIEW.w / 2, 332 + i * 34, 25, '#fff', 'center', 4));
+    text(ctx, ENDING.signoff, VIEW.w / 2, 625, 20, '#9fe4ff', 'center', 4);
     const rows = [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['FINAL SCORE', formatScore(snap.score)]];
     rows.forEach(([k, v], i) => { text(ctx, k, 460, 460 + i * 40, 26, '#9fe4ff', 'left', 4); text(ctx, v, 820, 460 + i * 40, 28, '#fff', 'right', 4); });
     text(ctx, 'ENTER: back to the title', VIEW.w / 2, 660, 24, GOLD, 'center', 4);
@@ -254,8 +257,8 @@ export function createHud() {
         drawTop(ctx, snap); drawRight(ctx, snap, dt); drawBoss(ctx, snap); drawGo(ctx, snap);
         drawTitleCard(ctx, snap, meta); drawBanner(ctx, snap);
         if (snap.dialogue) drawDialogue(ctx, snap.dialogue);
-        if (st === 'clear') overlay(ctx, 'STAGE CLEAR!', GOLD, [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['SCORE', formatScore(snap.score)]], 'ENTER: next department');
-        else if (st === 'gameover') overlay(ctx, 'GAME OVER', '#ff6b6b', [['TIME', formatTime(snap.t)], ['SCORE', formatScore(snap.score)]], 'ENTER: continue    ESC: menu');
+        if (st === 'clear') overlay(ctx, 'STAGE CLEAR!', GOLD, [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['SCORE', formatScore(snap.score)]], 'ENTER: next department', `TIP: ${pickTip((meta?.order ?? 0) + stats.kos)}`);
+        else if (st === 'gameover') overlay(ctx, 'GAME OVER', '#ff6b6b', [['TIME', formatTime(snap.t)], ['SCORE', formatScore(snap.score)]], 'ENTER: continue    ESC: menu', [pickQuip(snap.score), `TIP: ${pickTip(stats.kos + 3)}`]);
       } finally { ctx.restore(); }
     },
   };
