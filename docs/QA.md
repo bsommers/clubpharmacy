@@ -56,3 +56,12 @@ Seed 1, bot, medium; boss spawn from `snapshot().boss` (l01 22.5 s, l02 44.4, l0
 - l13 toon: the PA/"…ING" yellow banner is clipped behind the boss bar's left end (top-left, under the HUD panel); no PA banner collision with the boss bar elsewhere.
 - l10 pixel16: boss (Ferret Captain) renders fine but bar sits over the starry sky, ok; the left fencer at the screen edge is clipped (acceptable).
 - Per-level screenshots (`lNN-<style>[-b].png`, `contact-<style>.png`) refreshed in both styles (52 shots + 2 sheets, 0 failures) via an equivalent node driver (shots-levels.sh was not permitted to run here); title tile included.
+
+### Fixes applied (boss sweep)
+- Camera (src/sim/game.js `bossCamera`): while a wave lock holds with a boss alive, the locked window slides up to 260 px toward the Ned/boss midpoint (smoothed at 260 px/s, clamped to level bounds, lockHi follows so Ned stays bounded; returns to the lock origin on unlock, so GO logic is unchanged). Pure arithmetic, deterministic.
+- Boss never leaves the frame: bosses are clamped 110 px inside the camera window in every state except enter/ko, and the entrance finishes at that same margin, so knockdowns no longer fling them off the right edge.
+- Boss bar (src/ui/hud.js): dark backing plate with red border (x 504..1004, clear of the player panel ending at 482 and the score panel at 1018); pixel16 name is now pixel-font scale 4, white with ink shadow; toon name has a shadow.
+- PA banner: with a boss bar up it settles below the plate (y 88) instead of under or behind it.
+- Combo text: right-aligned directly under the score panel (y 106); no longer touches the score panel or boss plate. Backdrop signage (l07 "ROTISSERIE", l11 red sign) can still sit behind it; that art is outside the owned files.
+- Tests: test/sim/camera-boss.test.mjs. npm test 387/387, lint:imports 0 errors, verify OK.
+- Re-captures (same timing): out/shots/bossfix/boss-lNN-<style>.png (26) + bosses-toon.png, bosses-pixel16.png.

@@ -22,15 +22,36 @@ export function sheetDest(sheet, f) {
   return { dx: -(sheet.anchorX ?? f.w / 2) * k, dy: -(sheet.anchorY ?? f.h) * k, dw: f.w * k, dh: f.h * k };
 }
 
-export function createSprites(ids = SHEET_IDS, { base = 'assets/chars/' } = {}) {
+/**
+ * tools/build-web.mjs inlines every sheet as globalThis.__SPRITE_SHEETS__ = { id: { sheet, png: 'data:image/png;base64,...' } }
+ * (the shipped single file runs from file://, where fetch() is blocked). Checked before any fetch.
+ */
+export function inlinedSheet(id, g = globalThis) {
+  const e = g.__SPRITE_SHEETS__?.[id];
+  return e && e.sheet && typeof e.png === 'string' ? e : null;
+}
+// A fetch from file:// is a CORS error in the console even when caught, so there we only use inlined sheets (else vector art).
+const canFetch = () => typeof fetch === 'function' && !(typeof location !== 'undefined' && location.protocol === 'file:');
+
+export function createSprites(ids = SHEET_IDS, { base = 'assets/chars/', inlined = inlinedSheet } = {}) {
   const cache = new Map(); // id -> {sheet, img} | null (missing/pending)
-  if (typeof fetch === 'function' && typeof Image !== 'undefined') {
+  if (typeof Image !== 'undefined') {
     for (const id of ids) {
       cache.set(id, null);
+      const inl = inlined(id);
+      if (inl) {
+        const img = new Image();
+        img.onload = () => cache.set(id, { sheet: inl.sheet, img });
+        img.onerror = () => {};
+        img.src = inl.png;
+        continue;
+      }
+      if (!canFetch()) continue;
       fetch(`${base}${id}/sheet.json`).then((r) => (r.ok ? r.json() : null)).then((sheet) => {
         if (!sheet) return;
         const img = new Image();
         img.onload = () => cache.set(id, { sheet, img });
+        img.onerror = () => {};
         img.src = `${base}${id}/sheet.png`;
       }).catch(() => {});
     }

@@ -10,6 +10,7 @@ import { recordScore } from './core/scores.js';
 import { createBus } from './core/events.js';
 import { DT, EVENTS, LEVEL_IDS } from './core/defs.js';
 import { createTouch } from './ui/touch.js';
+import { installResponsive } from './ui/fit.js';
 import { createHud } from './ui/hud.js';
 import { createPA } from './ui/pa.js';
 import { createGame } from './sim/game.js';
@@ -37,6 +38,8 @@ const renderer = createRenderer(c, { perf: params.get('perf') === '1', sheets, s
 const hud = createHud();
 const touch = createTouch(c, { buttons: [{ id: 'attack', label: 'ATK' }, { id: 'jump', label: 'JMP' }, { id: 'throw', label: 'RX' }, { id: 'special', label: 'SPC' }, { id: 'assist', label: 'ALLY' }] });
 const ctx = c.getContext('2d');
+// Responsive fit (src/ui/fit.js): CSS size, safe areas, touch-controls visibility, fullscreen (F), portrait hint. The renderer owns the backing store (fit.backW x backH, logical 1280x720 via setTransform).
+const responsive = installResponsive({ canvas: c, stage: document.getElementById('stage'), getStyle: () => settings.style, onFit: (fit) => renderer.setBacking(fit.backW, fit.backH) });
 applyStyle();
 
 // Optional modules load without blocking the first frame; missing files simply leave the feature off.
@@ -47,7 +50,7 @@ import('./audio/index.js').then((m) => {
 }).catch(() => {});
 function applyStyle() {
   const st = settings.style === 'pixel16' ? 'pixel16' : 'toon';
-  renderer.setStyle?.(st); hud.setStyle?.(st); audio?.setFlavor?.(st === 'pixel16' ? 'chip' : 'default');
+  renderer.setStyle?.(st); responsive?.relayout(); hud.setStyle?.(st); audio?.setFlavor?.(st === 'pixel16' ? 'chip' : 'default');
 }
 function applyAudio() { audio?.setVolume?.({ music: settings.music * settings.master, sfx: settings.sfx * settings.master }); audio?.mute?.(!!settings.mute); }
 for (const type of EVENTS) bus.on(type, (p) => { renderer.onEvent(type, p); hud.onEvent(type, p); });

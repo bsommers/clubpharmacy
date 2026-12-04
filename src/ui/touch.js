@@ -6,7 +6,7 @@
  * sample() returns { dx, dy, hold, pressed, active }. Merge it over the keyboard input in main.js (see input()).
  * Pure DOM-event logic: no game imports, unit-testable with a fake canvas (test/ui/touch.test.mjs).
  */
-export function createTouch(canvas, { buttons = [], radius = 60, showButtons = true } = {}) {
+export function createTouch(canvas, { buttons = [], radius = 60, showButtons = true, zone = true } = {}) {
   const state = { dx: 0, dy: 0, hold: false, active: false };
   const edges = new Set();
   const press = (id) => edges.add(id);
@@ -15,8 +15,12 @@ export function createTouch(canvas, { buttons = [], radius = 60, showButtons = t
   }
   let stickId = null, ox = 0, oy = 0;
   const holdIds = new Set();
-  const on = (type, fn) => canvas.addEventListener(type, fn, { passive: false });
+  // Left-gutter move zone (shown by CSS only when body.touch-gutter-left): a div beside the canvas whose touches drive the same stick.
+  const zoneEl = zone && showButtons && typeof document !== "undefined" && typeof window !== "undefined" ? document.createElement("div") : null;
+  if (zoneEl) { zoneEl.className = "touch-zone"; zoneEl.textContent = "MOVE"; zoneEl.setAttribute?.("aria-hidden", "true"); document.body.appendChild(zoneEl); }
+  const on = (type, fn) => { canvas.addEventListener(type, fn, { passive: false }); zoneEl?.addEventListener(type, fn, { passive: false }); };
   const idOf = (t) => t.identifier ?? 'ptr';
+  // (the gutter zone sits left of the canvas, so its touches come out < 0 and count as left)
   const leftHalf = (t) => { const r = canvas.getBoundingClientRect(); return (t.clientX - r.left) / r.width < 0.5; };
 
   function setStick(t) {
@@ -44,11 +48,10 @@ export function createTouch(canvas, { buttons = [], radius = 60, showButtons = t
   on('touchend', end); on('touchcancel', end);
 
   const els = [];
-  if (showButtons && typeof document !== 'undefined' && typeof window !== 'undefined' && 'ontouchstart' in window) {
+  if (showButtons && typeof document !== 'undefined' && typeof window !== 'undefined') { // always created; CSS shows them only while body.touch-mode (touch was the last input)
     buttons.forEach((b, i) => {
       const el = document.createElement('button');
       el.className = 'touch-btn'; el.type = 'button'; el.textContent = b.label ?? b.id; el.setAttribute('aria-label', b.label ?? b.id);
-      el.style.bottom = `calc(4vmin + ${i} * (22vmin + 8px))`; // stack upward from the bottom-right corner
       el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); press(b.id); }, { passive: false });
       el.addEventListener('click', () => press(b.id)); // keyboard / assistive tech
       document.body.appendChild(el); els.push(el);
@@ -62,6 +65,6 @@ export function createTouch(canvas, { buttons = [], radius = 60, showButtons = t
       return { dx: state.dx, dy: state.dy, hold: state.hold, pressed, active: state.active };
     },
     press,
-    dispose() { for (const el of els) el.remove(); },
+    dispose() { for (const el of els) el.remove(); zoneEl?.remove?.(); },
   };
 }

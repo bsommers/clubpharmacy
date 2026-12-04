@@ -21,7 +21,8 @@ function pixelText(ctx, str, x, y, size, color, align) {
   catch { return false; } finally { ctx.restore(); }
 }
 
-const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+const BOSS_PLATE = { x: 504, y: 8, w: 500, h: 72 };
+const FONT ='"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 const NAVY = '#16264a', RED = '#c8102e', GOLD = '#ffd23f', INK = '#1a1a1a';
 
 // ---- pure helpers -------------------------------------------------------------------------------------------------------
@@ -176,16 +177,21 @@ export function createHud() {
     if (c !== lastCombo) { lastCombo = c; comboT = 0; } else comboT += dt;
     if (c >= 2) {
       const k = comboScale(c, comboT);
-      ctx.save(); ctx.translate(VIEW.w - 24, 118); ctx.scale(k, k);
-      text(ctx, `${c} HIT COMBO!`, 0, 0, 30, c >= 6 ? '#ff6b6b' : GOLD, 'right'); ctx.restore();
+      // right-aligned directly under the score panel (panel bottom y=68); the boss plate ends at x=1004
+      ctx.save(); ctx.translate(VIEW.w - 24, 106); ctx.scale(k, k);
+      text(ctx, `${c} HIT COMBO!`, 0, 0, 28, c >= 6 ? '#ff6b6b' : GOLD, 'right'); ctx.restore();
     }
   }
 
   function drawBoss(ctx, snap) {
     const b = snap.boss; if (!b) return;
-    const w = 600, x = (VIEW.w - w) / 2, y = 22;
-    text(ctx, String(b.name ?? 'BOSS').toUpperCase(), VIEW.w / 2, y, 24, '#ff8a8a', 'center');
-    bar(ctx, x, y + 8, w, 20, hpFraction(b.hp, b.maxHp), '#e63946');
+    // backed plate (clear of the player panel ending at x=482 and the score panel starting at x=1018) so it reads over busy backdrops
+    const px = BOSS_PLATE.x, pw = BOSS_PLATE.w, cx = px + pw / 2;
+    panel(ctx, px, BOSS_PLATE.y, pw, BOSS_PLATE.h, 10, '#0a0f1ef2', '#e63946');
+    const name = String(b.name ?? 'BOSS').toUpperCase();
+    if (PIXEL) text(ctx, name, cx, 46, 36, '#ffffff', 'center');
+    else { ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 4; text(ctx, name, cx, 42, 26, '#ffb0b0', 'center', 6); ctx.restore(); }
+    bar(ctx, px + 18, 56, pw - 36, 16, hpFraction(b.hp, b.maxHp), '#e63946');
   }
 
   function drawGo(ctx, snap) {
@@ -227,13 +233,14 @@ export function createHud() {
   }
 
   /** Slim PA banner between the player panel and the score panel (clear of both bars); slides down from above. */
-  function drawPA(ctx, pa) {
+  function drawPA(ctx, pa, snap) {
     if (!pa?.text) return;
+    const rest = snap?.boss ? BOSS_PLATE.y + BOSS_PLATE.h + 8 : 62; // below the boss plate while a boss bar is up
     const x = 492, w = 520, max = PIXEL ? 42 : 44, k = 1 - (1 - pa.slide) ** 3;
     let lines = wrapText(pa.text, max);
     const cap = PIXEL ? 3 : 2; // the pixel font fits fewer characters a line, so it gets a third line instead of cutting PA lines short
     if (lines.length > cap) { lines = lines.slice(0, cap); lines[cap - 1] = lines[cap - 1].replace(/\s*\S*$/, '') + '...'; }
-    const h = 34 + lines.length * 26, y = -h - 8 + (62 + h + 8) * k;
+    const h = 34 + lines.length * 26, y = -h - 8 + (rest + h + 8) * k;
     const col = pa.pete ? '#ff8a5c' : '#fff';
     panel(ctx, x, y, w, h, 10, '#0e1730ee', pa.pete ? '#ff8a5c' : '#9fe4ff');
     text(ctx, pa.pete ? 'DING-DONG  - PETE HAS THE MIC' : pa.title, x + 16, y + 24, 16, pa.pete ? '#ff8a5c' : '#9fe4ff', 'left', 3);
@@ -275,7 +282,7 @@ export function createHud() {
       try {
         if (st === 'ending') { drawEnding(ctx, snap, meta); return; }
         drawTop(ctx, snap); drawRight(ctx, snap, dt); drawBoss(ctx, snap); drawGo(ctx, snap);
-        drawTitleCard(ctx, snap, meta); drawBanner(ctx, snap); drawPA(ctx, o.pa);
+        drawTitleCard(ctx, snap, meta); drawBanner(ctx, snap); drawPA(ctx, o.pa, snap);
         if (snap.dialogue) drawDialogue(ctx, snap.dialogue);
         if (st === 'clear') overlay(ctx, 'STAGE CLEAR!', GOLD, [['TIME', formatTime(snap.t)], ['KOs', String(stats.kos)], ['CURES', String(stats.cures)], ['SCORE', formatScore(snap.score)]], 'ENTER: next department', `TIP: ${pickTip((meta?.order ?? 0) + stats.kos)}`);
         else if (st === 'gameover') overlay(ctx, 'GAME OVER', '#ff6b6b', [['TIME', formatTime(snap.t)], ['SCORE', formatScore(snap.score)]], 'ENTER: continue    ESC: menu', [pickQuip(snap.score), `TIP: ${pickTip(stats.kos + 3)}`]);

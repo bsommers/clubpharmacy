@@ -57,9 +57,27 @@ export function createRenderer(canvas, opts = {}) {
   const perf = { enabled: !!opts.perf, frameMs: 16.7, drawMs: 0, fps: 60, entities: 0, drawn: 0 };
   let lastSnap = null, lastNow = 0, camX = 0, lastLevel = null;
 
+  // Backing store: backW x backH device px (from fitCanvas: CSS size x DPR, <= 3840x2160). All drawing code (here, hud, title) still works in
+  // 1280x720 logical units: kx/ky is the logical->device scale, applied by every setTransform on this context (see below).
+  let backW = VIEW.w, backH = VIEW.h, kx = 1, ky = 1;
   function resize() {
-    if (canvas.width !== VIEW.w) canvas.width = VIEW.w;
-    if (canvas.height !== VIEW.h) canvas.height = VIEW.h;
+    if (canvas.width !== backW) canvas.width = backW;
+    if (canvas.height !== backH) canvas.height = backH;
+  }
+  /** Set the backing-store size (device px). Takes effect at the next draw(); non-finite / tiny values are ignored. */
+  function setBacking(w, h) {
+    w = Math.round(Number(w)); h = Math.round(Number(h));
+    if (!(w >= 16 && h >= 9)) return;
+    backW = Math.min(w, 3840); backH = Math.min(h, 2160);
+    kx = backW / VIEW.w; ky = backH / VIEW.h;
+  }
+  // Callers elsewhere (hud, title) reset the transform with setTransform(1,0,0,1,0,0) meaning "logical units": compose it with the backing scale.
+  if (typeof ctx.setTransform === 'function') {
+    const rawSet = ctx.setTransform.bind(ctx);
+    ctx.setTransform = (a, b, c, d, e, f) => {
+      if (a && typeof a === 'object') ({ a, b, c, d, e, f } = a);
+      return rawSet(a * kx, b * ky, c * kx, d * ky, e * kx, f * ky);
+    };
   }
 
   function onEvent(type, p = {}) {
@@ -324,7 +342,7 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   resize();
-  return { draw, resize, onEvent, perf, ctx, depthScale, get style() { return style; }, setStyle(v) { style = v === 'pixel16' ? 'pixel16' : 'toon'; }, get camX() { return camX; } };
+  return { draw, resize, setBacking, get backing() { return { w: backW, h: backH }; }, onEvent, perf, ctx, depthScale, get style() { return style; }, setStyle(v) { style = v === 'pixel16' ? 'pixel16' : 'toon'; }, get camX() { return camX; } };
 }
 
 export function drawPerf(ctx, perf) {

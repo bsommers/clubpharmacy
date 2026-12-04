@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projectInfo } from './project-info.mjs';
+import { SHEET_IDS } from '../src/render/sprites.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let dist = join(root, 'dist'), web = join(dist, 'web');
@@ -24,6 +25,17 @@ const gz = (f) => gzipSync(readFileSync(f), { level: 9 }).length;
 const kb = (n) => (n / 1024).toFixed(1) + ' KB';
 
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+
+/** { id: { sheet: <sheet.json>, png: 'data:image/png;base64,...' } } for every id in SHEET_IDS that has both files (missing ones fall back to vector art). */
+export function spriteSheets(chars = join(root, 'assets/chars'), ids = SHEET_IDS) {
+  const out = {};
+  for (const id of ids) {
+    const j = join(chars, id, 'sheet.json'), p = join(chars, id, 'sheet.png');
+    if (!existsSync(j) || !existsSync(p)) continue;
+    out[id] = { sheet: JSON.parse(readFileSync(j, 'utf8')), png: 'data:image/png;base64,' + readFileSync(p).toString('base64') };
+  }
+  return out;
+}
 
 /**
  * The game loads modules with import(variable) (main.js, renderer.js), which a bundler cannot follow. Stage a copy of
@@ -45,6 +57,8 @@ function stageEntry(log) {
   if (!patchedFiles) log('WARN no import(variable) found in src/; bundling as-is');
   const mods = walk(join(tmp, 'src')).map((f) => relative(join(tmp, 'src'), f).split('\\').join('/')).filter((f) => f.endsWith('.js') && f !== 'main.js' && !/['"]node:/.test(readFileSync(join(tmp, 'src', f), 'utf8'))).sort(); // node-only modules (load-node.js, ...) cannot ship to a browser
   const lines = mods.map((f, i) => `import * as m${i} from './src/${f}';`);
+  // Sprite sheets (src/render/sprites.js SHEET_IDS) are inlined as data: the single file runs from file://, where fetch() of assets/ is blocked.
+  lines.unshift(`globalThis.__SPRITE_SHEETS__ = ${JSON.stringify(spriteSheets())};`);
   lines.push(`const mods = {${mods.map((f, i) => ` ${JSON.stringify(f)}: m${i}`).join(',')} };`,
     `window.__mods = mods;`,
     `window.__imp = (dir, p, fb) => { const k = []; for (const s of (dir + '/' + p).split('/')) { if (s === '..') k.pop(); else if (s && s !== '.') k.push(s); } const m = mods[k.join('/')]; return m ? Promise.resolve(m) : fb(); };`,

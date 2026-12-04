@@ -230,11 +230,13 @@ function updateFoe(s, f, dt, slots) {
   const landed = stepKinematics(f, dt, ENV); void landed;
   f.cd -= dt; if (f.knockImm > 0) f.knockImm -= dt; if (f.sumT > 0) f.sumT -= dt;
   f.moving = false;
+  if (def.boss && f.state !== 'enter' && f.state !== 'ko') f.x = clamp(f.x, s.cam.x + 110, s.cam.x + VIEW_W - 110); // knockdowns never fling the boss out of frame
   switch (f.state) {
     case 'enter': {
       const dir = f.x < s.cam.x + VIEW_W / 2 ? 1 : -1;
       f.face = dir; f.x += dir * def.speed * 1.5 * dt; f.moving = true;
-      if (f.x > s.cam.x + 60 && f.x < s.cam.x + VIEW_W - 60) {
+      const em = def.boss ? 110 : 60;
+      if (f.x > s.cam.x + em && f.x < s.cam.x + VIEW_W - em) {
         f.entered = true;
         if (def.boss) { setState(f, 'taunt', 0.9); f.inv = 0.9; } else setState(f, 'idle', 0);
       }
@@ -506,7 +508,9 @@ export function step(s, dt, input) {
     if (!s.cam.locked) P.x = Math.min(P.x, s.length - 20);
     P.z = clamp(P.z, TUNING.zMin, TUNING.zMax);
   }
-  cameraFollow(s.cam, P.x, dt); cameraNoteMove(s.cam);
+  cameraFollow(s.cam, P.x, dt);
+  bossCamera(s, dt);
+  cameraNoteMove(s.cam);
 
   // foes
   const live = s.foes.filter((f) => f.team === 'foe');
@@ -531,6 +535,20 @@ export function step(s, dt, input) {
     if (s.level.outro?.length) dlgPush(s.dlg, s.level.outro); else finishWin(s);
   }
   if (s.cam.go && s.wd.i >= s.wd.waves.length && !s.cam.locked) { /* GO persists until the end of the level */ s.cam.goFrom = Math.min(s.cam.goFrom, s.cam.x); }
+}
+/** Boss fight framing: while the wave lock holds, slide the locked window toward the Ned/boss midpoint (bounded, smoothed, deterministic). */
+const BOSS_CAM_RANGE = 260, BOSS_CAM_SPEED = 260;
+function bossCamera(s, dt) {
+  const c = s.cam;
+  if (!c.locked) { s.bossOff = 0; return; }
+  const boss = s.foes.find((f) => f.boss && f.team === 'foe' && f.state !== 'ko' && !f.dead);
+  const maxOff = Math.max(0, Math.min(BOSS_CAM_RANGE, c.maxX - c.lockLo));
+  let target = 0;
+  if (boss && boss.entered) target = clamp((s.p.x + boss.x) / 2 - VIEW_W / 2 - c.lockLo, 0, maxOff);
+  else if (boss) target = maxOff; // boss still walking in from the right: look toward the entrance
+  const off = s.bossOff ?? 0;
+  s.bossOff = off + clamp(target - off, -BOSS_CAM_SPEED * dt, BOSS_CAM_SPEED * dt);
+  c.x = c.lockLo + s.bossOff; c.lockHi = c.x + VIEW_W;
 }
 function finishWin(s) {
   if (s.outcome) return;

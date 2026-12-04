@@ -6,7 +6,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
-  margin: 0; color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  margin: 0; color: var(--text); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg-void);
   background-image: radial-gradient(circle at 50% 0%, rgba(0,229,255,.14), transparent 55%),
     radial-gradient(circle at 90% 30%, rgba(255,138,31,.07), transparent 40%),
@@ -18,7 +18,7 @@ body {
 a { color: var(--neon-blue); } a:hover { color: var(--neon-cyan); }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 .card code { white-space: nowrap; } /* keep URL params like ?style=pixel16 on one line */
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: #000; padding: 6px 10px; z-index: 99; }
 nav.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px); background: rgba(5,8,17,.8); border-bottom: 1px solid var(--line); }
 nav.top .wrap { display: flex; gap: 18px; align-items: center; height: 54px; overflow-x: auto; white-space: nowrap; }
@@ -38,7 +38,7 @@ section { padding: 56px 0 8px; }
 h1, h2, h3 { line-height: 1.15; }
 h2 { font-size: 1.8rem; margin: 0 0 6px; } h2::before { content: "// "; color: var(--carrot); }
 .sub { color: var(--muted); margin: 0 0 22px; }
-.hero { text-align: center; padding: 44px 0 20px; }
+.hero { text-align: center; padding: 44px 20px 20px; }
 .hero img.logo { width: min(760px, 100%); height: auto; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 0 40px rgba(0,229,255,.2), 0 0 90px rgba(255,138,31,.12); }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 22px 0 6px; text-shadow: 0 0 18px rgba(0,229,255,.5); }
 .hero h1 em { font-style: normal; color: var(--carrot); text-shadow: 0 0 18px rgba(255,138,31,.6); }
@@ -109,3 +109,7 @@ table.depts td span.sub2 { color: var(--muted); display: block; font-size: .85re
 .features { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--line); }
 .thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* Large monitors: scale the whole page up instead of leaving a narrow column in a sea of grid. */
+@media (min-width: 1900px) { html { font-size: 18px; } .wrap { max-width: 1400px; } }
+@media (min-width: 2400px) { html { font-size: 22px; } .wrap { max-width: 1700px; } }
+@media (min-width: 3400px) { html { font-size: 32px; } .wrap { max-width: 2300px; } }

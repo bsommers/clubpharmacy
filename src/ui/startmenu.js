@@ -4,6 +4,7 @@
 // Close contract: close(resumed) is idempotent — if the menu is already closed or a close is in
 // progress, onResume is not invoked again. onResume may call close(true); that re-entry is ignored.
 import { loadScores, clearScores } from '../core/scores.js';
+import { menuFit } from './fit.js';
 
 /** @param {{ open: boolean, closing?: boolean }} state */
 export function safeClose(state, resumed, onResume) {
@@ -41,7 +42,7 @@ function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') n.className = v;
-    else if (k === 'role' || k.startsWith('aria-')) n.setAttribute(k, v);
+    else if (k === 'role' || k.startsWith('aria-') || k.startsWith('data-')) n.setAttribute(k, v);
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n[k] = v;
   }
@@ -151,6 +152,32 @@ export function createStartMenu(opts = {}) {
     return out;
   }
 
+  /**
+   * Scale the panel to the screen (menuFit in fit.js): measure its natural layout size, then transform: scale() about the centre so it tracks
+   * the game frame on big screens and always fits the visual viewport on small ones. Layout size is unaffected by transforms, so the
+   * measurement is stable. Silently a no-op without a real DOM (unit tests with fakes).
+   */
+  function fitMenu() {
+    const panel = root.firstChild;
+    if (!panel?.style || typeof globalThis.getComputedStyle !== 'function' || root.hidden) return;
+    try {
+      panel.style.transform = 'none'; panel.style.maxHeight = 'none';
+      const cs = globalThis.getComputedStyle(root), vv = globalThis.visualViewport, n = (v) => parseFloat(v) || 0;
+      const vw = Math.min(vv?.width || globalThis.innerWidth, root.clientWidth || Infinity) - n(cs.paddingLeft) - n(cs.paddingRight);
+      const vh = Math.min(vv?.height || globalThis.innerHeight, root.clientHeight || Infinity) - n(cs.paddingTop) - n(cs.paddingBottom);
+      const f = menuFit({ vw, vh, natW: panel.offsetWidth, natH: panel.offsetHeight });
+      panel.style.transform = f.scale === 1 ? '' : `scale(${f.scale.toFixed(4)})`;
+      panel.style.maxHeight = f.maxH ? f.maxH + 'px' : 'none';
+      root.dataset.menuScale = f.scale.toFixed(3);
+    } catch { /* never let layout polish break the menu */ }
+  }
+  if (typeof globalThis.addEventListener === 'function') {
+    const refit = () => { if (menuState.open) fitMenu(); };
+    globalThis.addEventListener('resize', refit);
+    globalThis.addEventListener('orientationchange', refit);
+    globalThis.visualViewport?.addEventListener?.('resize', refit);
+  }
+
   function render() {
     const kids = [];
     if (view === 'main') {
@@ -197,7 +224,8 @@ export function createStartMenu(opts = {}) {
         btn(L.cancel, () => go('main')),
       );
     }
-    root.replaceChildren(el('div', { class: 'panel' }, ...kids));
+    root.replaceChildren(el('div', { class: 'panel', 'data-view': view }, ...kids));
+    fitMenu();
     const first = root.querySelector('.primary') ?? root.querySelector('button');
     first?.focus();
   }
