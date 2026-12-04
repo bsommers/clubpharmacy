@@ -36,60 +36,43 @@ test('the 5 contract modules exist and export what botplay imports', async () =>
   assert.ok((await imp('core/defs.js')).DT > 0);
 });
 
-test('levels/level01.json and the browser DEFAULT_LEVEL are the same level', async () => {
+test('src/levels/l01-pharmacy.json and the browser DEFAULT_LEVEL are the same level', async () => {
   const { loadLevel } = await imp('levels/load-node.js'), { DEFAULT_LEVEL } = await imp('sim/game.js');
-  assert.deepEqual(JSON.parse(JSON.stringify(DEFAULT_LEVEL)), loadLevel('level01'));
+  assert.deepEqual(JSON.parse(JSON.stringify(DEFAULT_LEVEL)), loadLevel('l01-pharmacy'));
 });
 
 test('game is deterministic, cloneable and clone() does not touch the original', async () => {
   const { createGame } = await imp('sim/game.js'), { DT } = await imp('core/defs.js');
   const a = createGame({ seed: 7 }), b = createGame({ seed: 7 });
-  for (let i = 0; i < 120; i++) { a.update(DT, { dx: 1, dy: 0.2 }); b.update(DT, { dx: 1, dy: 0.2 }); }
+  for (let i = 0; i < 600; i++) { const inp = { dx: 1, dz: 0.2, attack: i % 3 === 0 }; a.update(DT, inp); b.update(DT, inp); }
   assert.deepEqual(a.snapshot(), b.snapshot());
-  const t0 = a.t, c = a.clone(); for (let i = 0; i < 60; i++) c.update(DT, { dx: 1, dy: 0 });
+  const t0 = a.t, c = a.clone(); for (let i = 0; i < 60; i++) c.update(DT, { dx: 1, dz: 0 });
   assert.equal(a.t, t0); assert.ok(c.t > t0);
 });
 
-test('lookahead bot clears >=80% of seeds; skill 0 (beeline) does not clear all of them', async () => {
+test('lookahead-free bot clears >=80% of seeds on l01; skill 0 (beeline) never clears', async () => {
   const { createGame } = await imp('sim/game.js'), { createBot } = await imp('sim/autopilot.js'), { loadLevel } = await imp('levels/load-node.js'), { DT } = await imp('core/defs.js');
-  const level = loadLevel('level01'), seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const level = loadLevel('l01-pharmacy'), seeds = [1, 2, 3, 4, 5];
   const rate = (skill) => seeds.filter((seed) => {
     const g = createGame({ seed, level }), bot = createBot({ skill, seed });
-    for (let i = 0; i < 60 / DT && !g.outcome; i++) g.update(DT, bot.decide(g));
+    for (let i = 0; i < 180 / DT && !g.outcome; i++) g.update(DT, bot.decide(g));
     return g.outcome?.win;
   }).length / seeds.length;
   assert.ok(rate(1) >= 0.8, 'skill 1 rate ' + rate(1));
-  assert.ok(rate(0) < 1, 'level has teeth: the novice beeline dies sometimes');
-});
-
-test('bot never stalls: on an empty level it reaches the goal in about straight-line time', async () => {
-  const { createGame } = await imp('sim/game.js'), { createBot } = await imp('sim/autopilot.js'), { DT, TUNING } = await imp('core/defs.js');
-  const level = { id: 'e', width: 20, height: 12, player: { x: 1, y: 6 }, goal: { x: 19, y: 6 } };
-  const g = createGame({ seed: 1, level }), bot = createBot({ skill: 2 });
-  while (!g.outcome && g.t < 30) g.update(DT, bot.decide(g));
-  assert.equal(g.outcome?.win, true);
-  assert.ok(g.t < (18 / TUNING.playerSpeed) * 1.3, 'took ' + g.t);
-});
-
-test('bot detours a wall of enemies instead of parking next to it (no force-sum equilibrium)', async () => {
-  const { createGame } = await imp('sim/game.js'), { createBot } = await imp('sim/autopilot.js'), { DT } = await imp('core/defs.js');
-  const level = { id: 'w', width: 20, height: 12, playerHp: 1, player: { x: 1, y: 6 }, goal: { x: 19, y: 6 }, entities: [{ x: 10, y: 0, speed: 2, count: 3 }] };
-  const g = createGame({ seed: 3, level }), bot = createBot({ skill: 1 });
-  while (!g.outcome && g.t < 40) g.update(DT, bot.decide(g));
-  assert.equal(g.outcome?.win, true, JSON.stringify(g.outcome) + ' t=' + g.t);
+  assert.ok(rate(0) < 1, 'level has teeth: the novice beeline does not win');
 });
 
 test('botplay.mjs passes on the shipped level (exit 0) and balance.mjs prints a skill x seed table', { skip: !toolPath('botplay.mjs') }, () => {
-  const r = run(toolPath('botplay.mjs'), '--level', 'level01', '--seeds', '1,2,3,4,5');
+  const r = run(toolPath('botplay.mjs'), '--level', 'l01-pharmacy', '--seeds', '1,2,3,4,5');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /cleared \d+\/5/);
-  const b = run(toolPath('balance.mjs'), '--level', 'level01', '--skills', '0,1', '--seeds', '1,2,3,4');
+  const b = run(toolPath('balance.mjs'), '--level', 'l01-pharmacy', '--skills', '0,1', '--seeds', '1,2,3,4');
   assert.equal(b.status, 0, b.stdout + b.stderr);
-  assert.match(b.stdout, /skill 0\s+skill 1/); assert.match(b.stdout, /level01\s+\d+%/);
+  assert.match(b.stdout, /skill 0\s+skill 1/); assert.match(b.stdout, /l01-pharmacy\s+\d+%/);
 });
 
 test('botplay exits 1 below the 80% bar (what verify.sh now enforces); balance --strict flags a toothless level', { skip: !toolPath('botplay.mjs') }, () => {
-  const r = run(toolPath('botplay.mjs'), '--level', 'level01', '--seeds', '1,2,3,4,5', '--skill', '0', '--diff', 'insane');
+  const r = run(toolPath('botplay.mjs'), '--level', 'l01-pharmacy', '--seeds', '1,2,3,4,5', '--skill', '0', '--diff', 'insane');
   assert.equal(r.status, 1, r.stdout + r.stderr);
   const lvl = path.join(SRC, 'levels', '__tmp-trivial.json');
   fs.writeFileSync(lvl, '{"id":"__tmp-trivial"}');

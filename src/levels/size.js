@@ -19,7 +19,17 @@ export function applySize(level, size) {
   const out = structuredClone(level);
   if (k === 1) return out;
   if (isMicroMaze(out)) microMazeSize(level, out, k);
-  else if (out && typeof out === 'object') {
+  else if (Array.isArray(out?.waves) && out.waves.some((w) => Array.isArray(w?.spawns))) {
+    // brawler shape: a longer store (x scaled) with proportionally more shoppers per wave (bosses and singles stay single)
+    const more = 1 + (k - 1) * 0.5;
+    if (typeof out.length === 'number') out.length *= k;
+    if (out.playerStart) out.playerStart.x *= k;
+    for (const w of out.waves) {
+      if (typeof w.at === 'number') w.at *= k;
+      for (const sp of w.spawns ?? []) if (typeof sp.count === 'number' && sp.count > 1) sp.count = Math.ceil(sp.count * more);
+    }
+    for (const list of [out.props, out.pickups, out.npcs]) for (const e of list ?? []) if (typeof e.x === 'number') e.x *= k;
+  } else if (out && typeof out === 'object') {
     for (const key of ['width', 'height']) if (typeof out[key] === 'number') out[key] *= k;
     for (const [key, v] of Object.entries(out)) if (key !== 'entities' && isPt(v)) { v.x *= k; v.y *= k; }
     for (const e of Array.isArray(out.entities) ? out.entities : []) {

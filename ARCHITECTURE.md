@@ -241,3 +241,22 @@ Request changes to these in your report. Do not edit them.
 ## 13. Verification gates
 `npm test`, `npm run lint:imports`, `node tools/validate-lore.mjs`, `npm run verify` (all levels botplay ≥ 80 %), headless screenshots of
 title + every level (`node tools/shot.mjs`), `node tools/menu-smoke.mjs`, and `npm run build` (single-file build plays from file://).
+
+## 14. 16-bit pixel mode (option `style: 'toon' | 'pixel16'`; menu Options → "Art style", URL `?style=pixel16`)
+A complete second asset set in a SNES-era 16-bit look, chosen at runtime. The sim, levels, audio and HUD logic are shared; only the art changes.
+- The renderer draws the frame into a **384×216** offscreen canvas (`PVIEW` in `src/pixel/pix.js`) and upscales it to the main canvas
+  with `imageSmoothingEnabled = false`. Use `projectPx(x,y,z,camX)` (= §3 projection × 0.3, rounded). Actor depth scale is quantised
+  to 2 steps (back rows at 0.85 when `s < 0.89`, else 1). Draw each sprite at 1× and use no fractional scaling.
+- Palette: ONLY the names in `PAL` (16 ramps × 6 shades, e.g. `red3`; ≤ 112 colours). Pixel art uses `px()`, `sprite()`, `opx()` from
+  `src/pixel/pix.js`, at integer coordinates, with no anti-aliasing, gradients or arcs. Outline is 1 px `ink0` (selective outline is OK).
+- Characters (`src/pixel/chars/{heroes,villains,shoppers}.js` export `PCHARS`): `{id, height, width, draw(ctx, a)}`, the same `a` and pose
+  names as §5. They draw facing right with feet at (0,0) in low-res pixels; the renderer mirrors. Heights: humans 44–50 px, Super Colby 34,
+  Pete 54, bosses 56–76. Animate with discrete frames: 4-frame walk, 3-frame attacks (windup / strike / recover by phase), 2-frame idle
+  breathing. Each id gets the same personality and signature prop as its vector version (read the vector code for details).
+- Stages (`src/pixel/stages/<levelId>.js` export `PSTAGE`): `{id, drawSky?(ctx,pv,camX,t), layers:[{s, draw(ctx,camX,pv,t,len)}],
+  drawBackWall(ctx,camX,pv,t,len), drawFloor(ctx,camX,pv,t,len), drawForeground?(...)}`, all at 384×216. Use 16×16 tile-based floors
+  and walls, parallax strips (pre-rendered once into canvases and scrolled by integer offsets), and the same department identity and
+  signage as the vector stages (pixel font: 3×5 or 5×7 glyphs; put a tiny bitmap font in `src/pixel/font.js`, owner pixel-stages-a).
+- Props, pickups, projectiles: `src/pixel/props.js` → `PPROPS`, `PPICKUPS`, `PPROJECTILES` (same kinds as §6, base at origin).
+- Gallery: `tools/gallery/index.html?pixel=1&char=<id>` etc. render the pixel set (owner: pixel-render). QA them at 3× zoom.
+- Music in pixel mode may switch to a chip-ier instrument set (`audio.setFlavor('chip')`), done by pixel-render on top of the audio API if cheap.

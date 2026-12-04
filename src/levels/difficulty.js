@@ -25,7 +25,13 @@ export function applyDifficulty(level, difficulty) {
   const out = structuredClone(level);
   if (d === 'medium') return out;
   if (isMicroMaze(out)) microMazeDifficulty(out, m);
-  else if (Array.isArray(out?.entities)) {
+  else if (Array.isArray(out?.waves) && out.waves.some((w) => Array.isArray(w?.spawns))) {
+    // brawler shape: waves[].spawns[].count scales; enemy hp/speed/damage/cooldown and attack tokens are read by the sim as level mods
+    for (const w of out.waves) for (const sp of w?.spawns ?? []) if (sp && typeof sp.count === 'number' && sp.count > 1) sp.count = Math.max(1, Math.round(sp.count * m.count));
+    out.hpScale = m.hp; out.speedScale = m.speed; out.cooldownScale = m.every;
+    out.dmgScale = { easy: 0.8, medium: 1, hard: 1.15, insane: 1.3 }[d];
+    out.maxTokens = d === 'hard' || d === 'insane' ? 3 : 2;
+  } else if (Array.isArray(out?.entities)) {
     const r = (n) => Math.max(1, Math.round(n));
     for (const e of out.entities) {
       if (!e || typeof e !== 'object') continue;

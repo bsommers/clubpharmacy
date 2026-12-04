@@ -168,3 +168,54 @@ owns: out/**, docs/screens/**, docs/QA.md, test/system/**  (minus test/system/bo
 After all p1 agents are done: run every gate in ARCHITECTURE.md §13, screenshot the title and every level (bot playing, 3 moments each)
 into docs/screens/, build a contact sheet, fix integration bugs ONLY by filing exact requests (file:line, fix) in docs/QA.md unless the
 fix is in a file you own. Insert screenshots into README at the marker (you may edit README.md for that marker only).
+
+## art-qa | sonnet | p2 | art | Character art review and fixes (runs on om1)
+owns: src/art/chars/heroes.js, src/art/chars/heroes/**, src/art/chars/villains.js, src/art/chars/villains/**, src/art/chars/shoppers.js, src/art/chars/shoppers/**, out/shots/artqa/**, test/art-heroes.test.mjs, test/villains.test.mjs
+The three character-art agents are finished; you now own their files. Screenshot EVERY character id's pose sheet
+(`/tools/gallery/index.html?char=<id>`; 36 ids in CHAR_IDS) into out/shots/artqa/, combine them into contact sheets with `montage`
+(about 6 sheets) and LOOK at them. Fix real defects: detached or missing limbs, faces off-centre, poses that are indistinguishable or
+broken (especially down/getup/ko/special/calm), bad proportions, characters that read wrong at 0.78 to 1.3 scale (the renderer draws actors
+at 1.3x), and anything off-model versus the bibles in ARCHITECTURE.md §5. Also: give pete's `forklift` variant a correct `width` (~170) if
+the CHAR has a per-variant width option; otherwise note it. Keep each character's draw cost at or under ~60 paths. Run every art test under test/
+(`node --test test/art-heroes.test.mjs test/villains.test.mjs` and the shoppers checks) after your fixes. Report each fix as before/after notes.
+
+## stage-perf | sonnet | p2 | code | Stage and prop draw-cost audit and optimisation (runs on om1)
+owns: src/art/stages/**  (except index.js), src/art/props.js, test/art-stages-a.test.mjs, test/art-stages-b.test.mjs, tools/perf-stages.mjs, out/perf/**
+The stage agents did not measure the real raster cost (budget ARCHITECTURE.md §6: under 3 ms per frame for stage drawing). Write
+`tools/perf-stages.mjs`: it drives headless Chrome (reuse the tools/shot.mjs CDP approach, or a page plus `--eval`) to draw each of the 13
+stages for 120 frames while the camera scrolls 0→length, and reports the p50/p95 ms of sky+layers+backwall+floor+foreground per stage as a
+table (and JSON in out/perf/). Run it with the default GPU flag and with `--gpu swiftshader`. Optimise every stage whose p95 is over 3 ms:
+cache static strips in canvases keyed by layer and size (lazily, guarded by `typeof document`), cull by x, and avoid per-frame gradients
+and text. Keep the look identical (compare before/after gallery shots of 3 stages). Re-run the stage tests.
+
+## @role:pixel
+Role appendix (pixel art): SNES-era 16-bit beat-'em-up quality. Clean 1 px outlines, 3-4 shade ramps per material, readable silhouettes
+at 1×. Look at your work at 3× zoom (`?pixel=1&zoom=3` in the gallery, once pixel-render lands it; until then make your own small test
+page under out/ or use a node-side PixBuf render). Keep draw cost low (rects only; cache static frames in canvases if needed).
+
+## pixel-heroes | sonnet | p2 | pixel | 16-bit: Ned, allies, NPCs (runs on om1)
+owns: src/pixel/chars/heroes.js, src/pixel/chars/heroes/**, test/pixel-heroes.test.mjs
+ARCHITECTURE.md §14 + §5 bibles: pixel versions of every CHAR_IDS.heroes id (including the tripper-dipper `hypnotised` variant). Ned gets the most care.
+Test: every id × every pose × 3 phases draws without throwing, only integer fillRect calls, only PAL colours (use a recording mock ctx).
+
+## pixel-villains | sonnet | p2 | pixel | 16-bit: Pete, gang, creatures (runs on om1)
+owns: src/pixel/chars/villains.js, src/pixel/chars/villains/**, test/pixel-villains.test.mjs
+Pixel versions of every CHAR_IDS.villains id (pete `forklift` variant, fox `chicken` variant). Same test as pixel-heroes.
+
+## pixel-shoppers | sonnet | p2 | pixel | 16-bit: shoppers, patients, human bosses (runs on om1)
+owns: src/pixel/chars/shoppers.js, src/pixel/chars/shoppers/**, test/pixel-shoppers.test.mjs
+Pixel versions of all 19 CHAR_IDS.shoppers via one parametric pixel-human builder plus signature props; 6 big bosses. Same test.
+
+## pixel-stages-a | sonnet | p2 | pixel | 16-bit: stages L1-L7 + bitmap font (runs on om1)
+owns: src/pixel/stages/l01-pharmacy.js, src/pixel/stages/l02-main-store.js, src/pixel/stages/l03-cafe.js, src/pixel/stages/l04-tire-shop.js, src/pixel/stages/l05-specials.js, src/pixel/stages/l06-customer-service.js, src/pixel/stages/l07-rotisserie.js, src/pixel/stages/_tiles-a.js, src/pixel/font.js, test/pixel-stages-a.test.mjs
+PSTAGE for L1-L7 (§14) mirroring the vector stages' identity. Write src/pixel/font.js first (`drawText(ctx, str, x, y, color, {size:'small'|'big'})`).
+
+## pixel-stages-b | sonnet | p2 | pixel | 16-bit: stages L8-L13 + props/pickups/projectiles (runs on om1)
+owns: src/pixel/stages/l08-bakery.js, src/pixel/stages/l09-product-demos.js, src/pixel/stages/l10-christmas-trees.js, src/pixel/stages/l11-breakrooms.js, src/pixel/stages/l12-bathrooms.js, src/pixel/stages/l13-loading-docks.js, src/pixel/stages/_tiles-b.js, src/pixel/props.js, test/pixel-stages-b.test.mjs
+PSTAGE for L8-L13 and src/pixel/props.js (every PROP_KINDS intact and broken, PICKUP_KINDS, PROJECTILE_KINDS). Use src/pixel/font.js if present, else a local fallback.
+
+## pixel-render | sonnet | p2 | code | 16-bit mode switch in renderer, menu, gallery (runs LOCALLY)
+owns: src/render/**, src/main.js, src/ui/hud.js, style.css, tools/gallery/index.html, test/render/**, test/ui/hud.test.mjs
+Implement §14 render path: `style` setting (menu Options "Art style: Toon / 16-bit", `?style=pixel16`), low-res buffer + nearest upscale,
+pixel HUD variant (pixel font from src/pixel/font.js when present), registries `getPChar`/`getPStage`/props, and depth sort as before.
+Extend the gallery with `?pixel=1` (+ `&zoom=3`) for char/module/stage/props views. Shots of both styles on 3 levels with the bot.
