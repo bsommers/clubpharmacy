@@ -40,12 +40,18 @@ function pixelPage() {
   const dc = (ch, x, y, a) => { b.save(); b.translate(Math.round(x), Math.round(y)); b.fillStyle = '#0006'; b.fillRect(-9, -1, 18, 2);
     try { ch.draw(b, { pose: 'idle', phase: 0.45, t: 0.3, face: 1, flash: 0, variant: undefined, hp01: 1, ...a }); } finally { b.restore(); } };
   if (q.has('char')) {
-    const ch = getPChar(q.get('char')), cols = Math.max(1, Math.floor(W / 60)), rowH = (ch.height || 50) + 22;
-    POSES.forEach((p, i) => { const x = 30 + (i % cols) * 60, y = (ch.height || 50) + 6 + Math.floor(i / cols) * rowH; dc(ch, x, y, { pose: p, phase: num('phase', 0.45), t: num('t', 0.3), variant: q.get('variant') }); lab(p, x, y + 10); });
+    const ch = getPChar(q.get('char')), cw = Math.max(60, (ch.height || 50) + 14, (ch.width || 20) + 16), cols = Math.max(1, Math.floor(W / cw)), rowH = (ch.height || 50) + 22;
+    POSES.forEach((p, i) => { const x = cw / 2 + (i % cols) * cw, y = (ch.height || 50) + 6 + Math.floor(i / cols) * rowH; dc(ch, x, y, { pose: p, phase: num('phase', 0.45), t: num('t', 0.3), variant: q.get('variant') }); lab(p, x, y + 10); });
     lab(`${ch.id}${ch.placeholder ? ' PLACEHOLDER' : ''} h=${ch.height}`, W / 2, Hh - 3);
   } else if (q.has('module')) {
-    const names = { heroes: H, villains: V, shoppers: S }[q.get('module')] || [], list = names.map((c) => getPChar(c.id)), cols = Math.max(1, Math.floor(W / 48));
-    list.forEach((ch, i) => { const x = 24 + (i % cols) * 48, y = 76 + Math.floor(i / cols) * 90; dc(ch, x, y, { pose: q.get('pose') || 'idle', variant: q.get('variant') }); lab(ch.id.slice(0, 9), x, y + 9); });
+    // Variable-width cells (wide beasts and the forklift get room); rows as tall as their tallest sprite.
+    const names = { heroes: H, villains: V, shoppers: S }[q.get('module')] || [], list = names.map((c) => getPChar(c.id));
+    let cx = 4, rowTop = 4, rowH = 0; const cells = [];
+    for (const ch of list) { const w = Math.max(48, (ch.width || 20) + 14), h = (ch.height || 50) + 14;
+      if (cx + w > W - 4 && cx > 4) { cx = 4; rowTop += rowH; rowH = 0; } cells.push({ ch, x: cx + w / 2, top: rowTop, w }); cx += w; rowH = Math.max(rowH, h); }
+    // Second pass: align every sprite in a row to that row's baseline.
+    const base = new Map(); for (const c of cells) base.set(c.top, Math.max(base.get(c.top) || 0, (c.ch.height || 50) + 4));
+    for (const { ch, x, top, w } of cells) { const y = top + base.get(top); dc(ch, x, y, { pose: q.get('pose') || 'idle', variant: q.get('variant') }); lab(ch.id.slice(0, Math.floor((w - 2) / 5)), x, y + 9); }
   } else if (q.has('stage')) {
     const st = getPStage(q.get('stage')), cam = num('cam', 0), len = num('len', 6000), t = num('t', 1);
     const pv = { ...PVIEW }; b.save(); b.beginPath(); b.rect(0, 0, PVIEW.w, PVIEW.h); b.clip();
