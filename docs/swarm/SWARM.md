@@ -43,6 +43,10 @@ Rules:
 
 13. Screenshots: `export SCRATCH=/datanapps/claude-tmp/game-shot`; always `--gpu swiftshader`. Never write to /tmp (RAM disk); use
     out/ or /datanapps/claude-tmp. Art QA page: tools/gallery/index.html (usage in ARCHITECTURE.md §5).
+15. OFFLOAD heavy commands to the om1 build host (24 cores): screenshots, botplay sweeps, `npm test`, `npm run verify`, builds,
+    audio renders. Run them as `tools/remote/rexec.sh --slot {{id}} -- <command>` (syncs the repo to om1, runs, pulls `out/` back;
+    add `--pull <path>` for other outputs; `--local-fallback` if om1 is down). Run quick single-file checks (`node --check`,
+    one small unit test) locally. Give screenshot output paths under out/ so they come back.
 14. Original content only: no real brands, logos or existing superhero emblems; parody names are fine.
 
 Your task:

@@ -44,3 +44,6 @@ export const PROP_KINDS = Object.freeze(['cart', 'shelf-endcap', 'sample-table',
 /** Sim -> UI/audio bus events (payloads in ARCHITECTURE.md §4.6). */
 export const EVENTS = Object.freeze(['level-start', 'wave', 'go', 'boss', 'boss-down', 'hit', 'whiff', 'hurt', 'down', 'ko', 'cure', 'pickup',
   'throw', 'special', 'assist', 'jump', 'land', 'break', 'dialogue', 'win', 'lose', 'life-lost']);
+
+/** Legacy template tuning (the stub sim reads it). The real tuning lives in src/sim/roster.js (owner: sim). */
+export const TUNING = Object.freeze({ playerSpeed: 5, playerHp: 3, hitRadius: 0.6, goalRadius: 0.7, invuln: 1 });
