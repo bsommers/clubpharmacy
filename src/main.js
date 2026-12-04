@@ -38,7 +38,7 @@ const ctx = c.getContext('2d');
 applyStyle();
 
 // Optional modules load without blocking the first frame; missing files simply leave the feature off.
-import('./levels/index.js').then((m) => { LEVELS = m.LEVELS ?? []; refreshMenuLevels(); }).catch(() => {});
+const levelsReady = import('./levels/index.js').then((m) => { LEVELS = m.LEVELS ?? []; refreshMenuLevels(); }).catch(() => {});
 import('./audio/index.js').then((m) => {
   audio = m.createAudio(bus); applyAudio(); applyStyle();
   if (!started) audio.setMusic?.('title');
@@ -166,6 +166,7 @@ const menuOpts = {
 };
 
 if (autostart) {
+  await levelsReady; // autostart must not race the async level list, or it plays an empty stub level
   const level = params.get('level');
   startGame({ seed: seedParam, bot: params.get('bot') === '1', diff: params.get('diff') ?? undefined, level: LEVEL_IDS.includes(level) ? level : undefined });
 } else {

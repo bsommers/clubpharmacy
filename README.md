@@ -8,6 +8,17 @@ A 2.5D side-scrolling beat-'em-up that runs in the browser. Zero dependencies, E
 runtime, procedural WebAudio sound. Mams Club is an original parody: no real brands, logos or superhero emblems.
 
 <!-- screenshots -->
+## Screenshots
+
+Title plus all 13 departments, captured with the built-in bot playing (toon art, the default):
+
+![Contact sheet, toon art](docs/screens/contact-toon.png)
+
+The same levels in the 16-bit pixel art set. Switch with **Options → Art style** or load the page with `?style=pixel16`:
+
+![Contact sheet, 16-bit pixel art](docs/screens/contact-pixel16.png)
+
+Per-level shots live in `docs/screens/` (`lNN-toon.png`, `lNN-pixel16.png`, and `-b` for a later moment).
 
 ## Features
 

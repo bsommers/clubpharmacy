@@ -197,6 +197,8 @@ export function createRenderer(canvas, opts = {}) {
   function drawPixelFrame(snap, meta) {
     const g = lctx;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.imageSmoothingEnabled = false;
+    // Clear every frame: stages paint only down to floorBottom (210 of 216 rows) and shake exposes edges, so stale pixels showed as a noise strip.
+    g.fillStyle = PAL.ink1; g.fillRect(0, 0, PVIEW.w, PVIEW.h);
     const off = shake.offset(), ox = Math.round(off.x * 0.3), oy = Math.round(off.y * 0.3);
     const st = getPStage(meta?.stage ?? snap.levelId ?? meta?.id), len = snap.length ?? meta?.length ?? 6000, t = snap.t;
     g.save(); g.translate(ox, oy);

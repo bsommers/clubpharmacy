@@ -12,8 +12,12 @@ import('../pixel/font.js').then((m) => { pixFont = m; }).catch(() => {});
 function pixelText(ctx, str, x, y, size, color, align) {
   const fn = pixFont?.drawText ?? pixFont?.pixelText ?? pixFont?.drawPixelText;
   if (typeof fn !== 'function') return false;
-  const scale = Math.max(1, Math.round(size / 8));
-  try { fn(ctx, str, Math.round(x), Math.round(y - size * 0.8), { color, scale, align, outline: PAL.ink0 }); return true; } catch { return false; }
+  // font.js drawText(ctx, str, x, y, color, { size: 'small'|'big', align, shadow }) draws 1px glyph cells with the top-left at (x,y);
+  // the HUD runs on the 1280x720 canvas, so scale whole pixels up to roughly the requested cap height (baseline at y).
+  const scale = Math.max(2, Math.round((size * 0.7) / 7));
+  ctx.save();
+  try { ctx.translate(Math.round(x), Math.round(y - 7 * scale)); ctx.scale(scale, scale); fn(ctx, str, 0, 0, color, { size: 'big', align, shadow: 'ink0' }); return true; }
+  catch { return false; } finally { ctx.restore(); }
 }
 
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
