@@ -17,6 +17,7 @@ body {
 }
 a { color: var(--neon-blue); } a:hover { color: var(--neon-cyan); }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.card code { white-space: nowrap; } /* keep URL params like ?style=pixel16 on one line */
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: #000; padding: 6px 10px; z-index: 99; }
 nav.top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px); background: rgba(5,8,17,.8); border-bottom: 1px solid var(--line); }
