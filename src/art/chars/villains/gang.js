@@ -60,7 +60,7 @@ function coonHead(ctx, m, big) {
 }
 function ringTail(ctx, x, y, p, a, big) {
   const n = big ? 6 : 5, len = big ? 14 : 11; let px = x, py = y, ang = -1.5, r = big ? 9 : 7; const t = a.t || 0;
-  for (let i = 0; i < n; i++) { ang += -.2 + .18 * Math.sin(t * 2.5 - i * .8); const nx = px + Math.sin(ang) * len, ny = py + Math.cos(ang) * len; limb(ctx, px, py, nx, ny, r, r * .94, i % 2 ? '#2e2e34' : (big ? '#8a8890' : '#a8a8ae')); px = nx; py = ny; r *= .94; }
+  for (let i = 0; i < n; i++) { ang += (big ? .14 : -.2) + .18 * Math.sin(t * 2.5 - i * .8); const nx = px + Math.sin(ang) * len, ny = py + Math.cos(ang) * len; limb(ctx, px, py, nx, ny, r, r * .94, i % 2 ? '#2e2e34' : (big ? '#8a8890' : '#a8a8ae')); px = nx; py = ny; r *= .94; }
 }
 const pocket = (c, pt, p, a, m, lean) => { const q = pt(.3, 4); c.save(); c.translate(q[0], q[1]); c.rotate(lean); poly(c, [[-9, -4], [10, -4], [12, 8], [-11, 8]], shade(RC.hood, -.2)); c.restore(); };
 const RACC = { legs: [26, 26], legR: [7, 6], legCol: '#3a3a44', shoeCol: '#e8e8e8', hipDx: 8, tor: 50, tw: 17, torCol: RC.hood, hunch: .14, armLen: [26, 27], armR: [6, 5.5], armCol: RC.hood, handCol: RC.dark, thick: 34, headAt: [11, -9],

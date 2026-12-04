@@ -7,6 +7,7 @@
 //   ?char=<id>            every pose of one character (4x4 grid, phase ?phase=0.45, t ?t=0.3, ?variant=)
 //   ?module=heroes|villains|shoppers   every character of a module, idle + attack3 + calm
 //   ?stage=<levelId>&cam=<x>&len=<length>   one stage at camera x, with a few placeholder actors on the floor for scale
+//   ?pixel=1 + any of the above: the 16-bit set (ARCHITECTURE.md section 14), drawn at 1x into 384x216 and scaled by ?zoom=3 (nearest)
 //   ?props=1             every prop, pickup and projectile
 // Sets window.__ready = true (or window.__error = message) when done; shot.mjs: --wait-for "window.__ready||window.__error".
 import { getChar } from '../../src/art/chars/index.js';
@@ -18,6 +19,10 @@ import { PROPS, PICKUPS, PROJECTILES } from '../../src/art/props.js';
 import { POSES } from '../../src/art/biped.js';
 import { VIEW, project } from '../../src/core/view.js';
 import { softShadow } from '../../src/art/vec.js';
+import { getPChar, PCHARACTERS } from '../../src/pixel/chars/index.js';
+import { getPStage } from '../../src/pixel/stages/index.js';
+import { PPROPS, PPICKUPS, PPROJECTILES } from '../../src/pixel/props.js';
+import { PVIEW, projectPx, PAL } from '../../src/pixel/pix.js';
 const q = new URLSearchParams(location.search), c = document.getElementById('c'), g = c.getContext('2d');
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
 function drawChar(ch, x, y, s, a) {
@@ -25,9 +30,44 @@ function drawChar(ch, x, y, s, a) {
   g.save(); ch.draw(g, { pose: 'idle', phase: 0.45, t: 0.3, face: 1, flash: 0, variant: null, hp01: 1, ...a }); g.restore(); g.restore();
 }
 function label(t, x, y) { g.fillStyle = '#111'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText(t, x, y); }
+const PIXEL = q.get('pixel') === '1';
+const ZOOM = Math.max(1, Math.min(8, Math.floor(num('zoom', 3))));
+// Pixel mode: draw into an exact-size low-res buffer, then blit it nearest-neighbour onto the 1280x720 page canvas.
+function pixelPage() {
+  const W = Math.floor(1280 / ZOOM), Hh = Math.floor(720 / ZOOM), buf = document.createElement('canvas'); buf.width = W; buf.height = Hh;
+  const b = buf.getContext('2d'); b.imageSmoothingEnabled = false; b.fillStyle = PAL.grey2; b.fillRect(0, 0, W, Hh);
+  const lab = (t, x, y) => { b.fillStyle = PAL.white4; b.font = '8px monospace'; b.textAlign = 'center'; b.fillText(t, Math.round(x), Math.round(y)); };
+  const dc = (ch, x, y, a) => { b.save(); b.translate(Math.round(x), Math.round(y)); b.fillStyle = '#0006'; b.fillRect(-9, -1, 18, 2);
+    try { ch.draw(b, { pose: 'idle', phase: 0.45, t: 0.3, face: 1, flash: 0, variant: undefined, hp01: 1, ...a }); } finally { b.restore(); } };
+  if (q.has('char')) {
+    const ch = getPChar(q.get('char')), cols = Math.max(1, Math.floor(W / 60)), rowH = (ch.height || 50) + 22;
+    POSES.forEach((p, i) => { const x = 30 + (i % cols) * 60, y = (ch.height || 50) + 6 + Math.floor(i / cols) * rowH; dc(ch, x, y, { pose: p, phase: num('phase', 0.45), t: num('t', 0.3), variant: q.get('variant') }); lab(p, x, y + 10); });
+    lab(`${ch.id}${ch.placeholder ? ' PLACEHOLDER' : ''} h=${ch.height}`, W / 2, Hh - 3);
+  } else if (q.has('module')) {
+    const names = { heroes: H, villains: V, shoppers: S }[q.get('module')] || [], list = names.map((c) => getPChar(c.id)), cols = Math.max(1, Math.floor(W / 48));
+    list.forEach((ch, i) => { const x = 24 + (i % cols) * 48, y = 76 + Math.floor(i / cols) * 90; dc(ch, x, y, { pose: q.get('pose') || 'idle', variant: q.get('variant') }); lab(ch.id.slice(0, 9), x, y + 9); });
+  } else if (q.has('stage')) {
+    const st = getPStage(q.get('stage')), cam = num('cam', 0), len = num('len', 6000), t = num('t', 1);
+    const pv = { ...PVIEW }; b.save(); b.beginPath(); b.rect(0, 0, PVIEW.w, PVIEW.h); b.clip();
+    const run = (f) => { if (f) { b.save(); try { f(); } finally { b.restore(); } } };
+    run(() => st.drawSky?.(b, pv, cam, t)); for (const L of st.layers || []) run(() => L.draw(b, cam, pv, t, len));
+    run(() => st.drawBackWall?.(b, cam, pv, t, len)); run(() => st.drawFloor?.(b, cam, pv, t, len));
+    for (const [dx, z, id] of [[300, 60, 'ned'], [700, 160, 'cart-rammer'], [1000, 280, 'impatient-patient']]) { const p = projectPx(cam + dx, 0, z, cam); dc(getPChar(id), p.sx, p.sy, {}); }
+    run(() => st.drawForeground?.(b, cam, pv, t, len)); b.restore();
+    lab(`${st.id} cam=${cam}`, PVIEW.w / 2, PVIEW.h + 8);
+  } else if (q.has('props')) {
+    let i = 0; const cols = Math.max(1, Math.floor(W / 40)), cell = (name, fn) => { const x = 20 + (i % cols) * 40, y = 40 + Math.floor(i / cols) * 54; b.save(); b.translate(x, y); try { fn(); } finally { b.restore(); } lab(name.slice(0, 8), x, y + 9); i++; };
+    for (const [k, v] of Object.entries(PPROPS)) cell(k, () => v.draw(b, { broken: false, t: 0.3, hp01: 1 }));
+    for (const [k, v] of Object.entries(PPROPS)) cell(k + '!', () => v.draw(b, { broken: true, t: 0.3, hp01: 0 }));
+    for (const [k, v] of Object.entries(PPICKUPS)) cell(k, () => v.draw(b, { t: 0.3 }));
+    for (const [k, v] of Object.entries(PPROJECTILES)) cell(k, () => v.draw(b, { t: 0.3, spin: 0.5 }));
+  }
+  g.imageSmoothingEnabled = false; g.drawImage(buf, 0, 0, W, Hh, 0, 0, W * ZOOM, Hh * ZOOM);
+}
 try {
   g.fillStyle = '#c9c4bb'; g.fillRect(0, 0, 1280, 720);
-  if (q.has('char')) {
+  if (PIXEL) pixelPage();
+  else if (q.has('char')) {
     const ch = getChar(q.get('char')), cols = 8, cw = 160, rh = 360, s = Math.min(1, 300 / (ch.height || 160));
     POSES.forEach((p, i) => { const x = 80 + (i % cols) * cw, y = 330 + Math.floor(i / cols) * rh; drawChar(ch, x, y, s, { pose: p, phase: num('phase', 0.45), t: num('t', 0.3), variant: q.get('variant') }); label(p, x, y + 22); });
     label(`${ch.id}${ch.placeholder ? ' (PLACEHOLDER)' : ''}  h=${ch.height}`, 640, 704);

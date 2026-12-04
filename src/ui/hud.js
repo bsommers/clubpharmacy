@@ -2,6 +2,19 @@
 // Pure helpers are exported for tests; createHud() holds only cosmetic state (portrait cache, KO/cure tally).
 import { VIEW } from '../core/view.js';
 import { getChar } from '../art/chars/index.js';
+import { getPChar } from '../pixel/chars/index.js';
+import { PAL } from '../pixel/pix.js';
+
+// 16-bit variant (ARCHITECTURE.md section 14): square panels, hard bars, nearest-neighbour portraits, pixel font when src/pixel/font.js exists.
+let PIXEL = false, pixFont = null;
+import('../pixel/font.js').then((m) => { pixFont = m; }).catch(() => {});
+/** Draw with the pixel font if it exposes a known entry point; returns false to fall back to canvas text. */
+function pixelText(ctx, str, x, y, size, color, align) {
+  const fn = pixFont?.drawText ?? pixFont?.pixelText ?? pixFont?.drawPixelText;
+  if (typeof fn !== 'function') return false;
+  const scale = Math.max(1, Math.round(size / 8));
+  try { fn(ctx, str, Math.round(x), Math.round(y - size * 0.8), { color, scale, align, outline: PAL.ink0 }); return true; } catch { return false; }
+}
 
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 const NAVY = '#16264a', RED = '#c8102e', GOLD = '#ffd23f', INK = '#1a1a1a';
@@ -50,14 +63,33 @@ export function createStats() {
 
 // ---- drawing helpers ----------------------------------------------------------------------------------------------------
 function text(ctx, str, x, y, size, color = '#fff', align = 'left', outline = 5) {
+  if (PIXEL) {
+    if (pixelText(ctx, str, x, y, size, color, align)) return;
+    ctx.font = `bold ${Math.round(size / 4) * 4}px "Courier New", monospace`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = PAL.ink0; for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [3, 3]]) ctx.fillText(str, x + dx, y + dy);
+    ctx.fillStyle = color; ctx.fillText(str, x, y); return;
+  }
   ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
   if (outline) { ctx.lineWidth = outline; ctx.strokeStyle = INK; ctx.strokeText(str, x, y); }
   ctx.fillStyle = color; ctx.fillText(str, x, y);
 }
 function panel(ctx, x, y, w, h, r = 10, fill = '#0e1730e6', stroke = GOLD) {
+  if (PIXEL) {
+    const q = (v) => Math.round(v / 4) * 4;
+    ctx.fillStyle = PAL.ink0; ctx.fillRect(q(x) - 4, q(y) - 4, q(w) + 8, q(h) + 8);
+    ctx.fillStyle = stroke; ctx.fillRect(q(x), q(y), q(w), q(h));
+    ctx.fillStyle = PAL.blue1 ?? fill; ctx.fillRect(q(x) + 4, q(y) + 4, q(w) - 8, q(h) - 8); return;
+  }
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke();
 }
 function bar(ctx, x, y, w, h, f, col, back = '#2b0f14') {
+  if (PIXEL) {
+    const q = (v) => Math.round(v / 4) * 4, ff = Math.max(0, Math.min(1, f));
+    ctx.fillStyle = PAL.ink0; ctx.fillRect(q(x) - 4, q(y) - 4, q(w) + 8, q(h) + 8);
+    ctx.fillStyle = back; ctx.fillRect(q(x), q(y), q(w), q(h));
+    ctx.fillStyle = col; ctx.fillRect(q(x), q(y), q(w * ff), q(h));
+    ctx.fillStyle = '#ffffff55'; ctx.fillRect(q(x), q(y), q(w * ff), 4); return;
+  }
   ctx.fillStyle = back; ctx.fillRect(x, y, w, h); ctx.fillStyle = col; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeRect(x, y, w, h);
   ctx.fillStyle = '#ffffff40'; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h * 0.35);
@@ -68,7 +100,16 @@ export function createHud() {
   const portraits = new Map();
   let lastCombo = 0, comboT = 9;
 
+  function renderPixelPortrait(g, id, size) {
+    const ch = getPChar(id), H = ch.height || 46;
+    g.fillStyle = PAL.blue2 ?? '#41578f'; g.fillRect(0, 0, size, size);
+    g.save(); g.beginPath(); g.rect(0, 0, size, size); g.clip();
+    g.translate(Math.round(size * 0.5), Math.round(H - 6 + size * 0.15));
+    try { ch.draw(g, { pose: 'idle', phase: 0, t: 0, face: 1, flash: 0, variant: undefined, hp01: 1 }); } catch { /* art may be unfinished */ }
+    g.restore();
+  }
   function renderPortrait(g, id, size) {
+    if (PIXEL) return renderPixelPortrait(g, id, size);
     const ch = getChar(id), H = ch.height || 150, k = size / (H * 0.4);
     g.save();
     const bg = g.createLinearGradient(0, 0, 0, size); bg?.addColorStop?.(0, '#41578f'); bg?.addColorStop?.(1, '#16264a');
@@ -80,15 +121,16 @@ export function createHud() {
   }
   /** Head-and-shoulders crop of a character (cached to a small canvas; live draw when no DOM). */
   function portrait(ctx, id, x, y, size, border = GOLD) {
-    const key = `${id}@${size}`;
+    const key = `${PIXEL ? 'p' : 't'}${id}@${size}`;
     let c = portraits.get(key);
     if (!c && typeof document !== 'undefined') {
-      const cv = document.createElement('canvas'); cv.width = cv.height = size;
+      const cv = document.createElement('canvas'); cv.width = cv.height = PIXEL ? Math.round(size / 4) : size;
       const g = typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
-      if (g) { renderPortrait(g, id, size); c = cv; portraits.set(key, c); }
+      if (g) { renderPortrait(g, id, PIXEL ? Math.round(size / 4) : size); c = cv; portraits.set(key, c); }
     }
     ctx.save(); ctx.translate(x, y);
-    if (c) ctx.drawImage(c, 0, 0); else { ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.clip(); renderPortrait(ctx, id, size); }
+    if (PIXEL) ctx.imageSmoothingEnabled = false;
+    if (c) ctx.drawImage(c, 0, 0, size, size); else { ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.clip(); renderPortrait(ctx, id, size); }
     ctx.restore();
     ctx.lineWidth = 3; ctx.strokeStyle = border; ctx.strokeRect(x, y, size, size);
   }
@@ -197,8 +239,10 @@ export function createHud() {
     onEvent: (type, p) => stats.onEvent(type, p),
     reset() { stats.reset(); lastCombo = 0; comboT = 9; },
     /** draw(ctx, snapshot, levelMeta, { dt, isLast }) */
+    setStyle(style) { PIXEL = style === 'pixel16'; },
     draw(ctx, snap, meta, o = {}) {
       if (!snap) return;
+      if (o.style) PIXEL = o.style === 'pixel16';
       const dt = Math.min(0.1, o.dt ?? 1 / 60), st = screenState(snap, !!o.isLast);
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none';
       try {

@@ -57,6 +57,6 @@ function forklift(ctx, a) {
 }
 
 export const PETE_CHARS = [{
-  id: 'pete', name: 'Perring Parkway Pete', height: 190, width: 90, palette: P,
+  id: 'pete', name: 'Perring Parkway Pete', height: 190, width: 90, variantWidth: { forklift: 170 }, palette: P,
   draw(ctx, a) { if (a.variant === 'forklift') forklift(ctx, a); else biped(ctx, a, PETE); },
 }];

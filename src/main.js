@@ -29,17 +29,24 @@ let menu = null, audio = null, LEVELS = [];
 const levelMetaOf = (id) => LEVELS.find((l) => l.id === id) ?? { id, title: id, order: LEVEL_IDS.indexOf(id) + 1, stage: id };
 const keys = new Set(), held = new Set(), buttonHold = new Map(); // keys: action names held by the keyboard; buttonHold: touch taps -> seconds left
 const bus = createBus();
-const renderer = createRenderer(c, { perf: params.get('perf') === '1', sheets });
+const styleParam = params.get('style');
+if (styleParam === 'pixel16' || styleParam === 'toon') { settings = { ...settings, style: styleParam }; }
+const renderer = createRenderer(c, { perf: params.get('perf') === '1', sheets, style: settings.style });
 const hud = createHud();
 const touch = createTouch(c, { buttons: [{ id: 'attack', label: 'ATK' }, { id: 'jump', label: 'JMP' }, { id: 'throw', label: 'RX' }, { id: 'special', label: 'SPC' }, { id: 'assist', label: 'ALLY' }] });
 const ctx = c.getContext('2d');
+applyStyle();
 
 // Optional modules load without blocking the first frame; missing files simply leave the feature off.
 import('./levels/index.js').then((m) => { LEVELS = m.LEVELS ?? []; refreshMenuLevels(); }).catch(() => {});
 import('./audio/index.js').then((m) => {
-  audio = m.createAudio(bus); applyAudio();
+  audio = m.createAudio(bus); applyAudio(); applyStyle();
   if (!started) audio.setMusic?.('title');
 }).catch(() => {});
+function applyStyle() {
+  const st = settings.style === 'pixel16' ? 'pixel16' : 'toon';
+  renderer.setStyle?.(st); hud.setStyle?.(st); audio?.setFlavor?.(st === 'pixel16' ? 'chip' : 'default');
+}
 function applyAudio() { audio?.setVolume?.({ music: settings.music * settings.master, sfx: settings.sfx * settings.master }); audio?.mute?.(!!settings.mute); }
 for (const type of EVENTS) bus.on(type, (p) => { renderer.onEvent(type, p); hud.onEvent(type, p); });
 bus.on('win', () => finish(true));
@@ -149,9 +156,9 @@ const menuOpts = {
   levels: menuLevels, titles: menuTitles, currentId: LEVEL_IDS[0],
   controls: [['W A S D / Arrows', 'Move'], ['Z / J', 'Attack (3-hit combo)'], ['X / K', 'Jump'], ['C / L', 'Throw prescription bag (cures patients)'],
     ['V / I', 'Flu-Shot Spin (costs 8 HP)'], ['B / U', 'Call your assist (meter full)'], ['Enter', 'Continue after a level'], ['R', 'Restart level'], ['Esc / P', 'Pause / resume']],
-  options: [...DEFAULT_OPTIONS, { type: 'choice', key: 'difficulty', label: 'Difficulty', values: DIFFICULTIES.map((d) => [d, d[0].toUpperCase() + d.slice(1)]) }],
+  options: [...DEFAULT_OPTIONS, { type: 'choice', key: 'style', label: 'Art style', values: [['toon', 'Toon'], ['pixel16', '16-bit']] }, { type: 'choice', key: 'difficulty', label: 'Difficulty', values: DIFFICULTIES.map((d) => [d, d[0].toUpperCase() + d.slice(1)]) }],
   getSettings: () => settings,
-  onSettings: (s) => { settings = s; saveSettings(s); applyAudio(); },
+  onSettings: (s) => { settings = s; saveSettings(s); applyAudio(); applyStyle(); },
   onPlay: (id) => { startGame({ level: id ?? menuOpts.currentId }); menu.close(true); },
   onResume: () => {},
   canResume: () => started && !game?.outcome,

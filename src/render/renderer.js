@@ -7,6 +7,10 @@ import { getStage } from '../art/stages/index.js';
 import { PROPS, PICKUPS, PROJECTILES } from '../art/props.js';
 import { softShadow } from '../art/vec.js';
 import { createParticles, createShake, createFlash, createPopups } from '../kits/fx-kit/index.js';
+import { getPChar } from '../pixel/chars/index.js';
+import { getPStage } from '../pixel/stages/index.js';
+import { PPROPS, PPICKUPS, PPROJECTILES } from '../pixel/props.js';
+import { PVIEW, projectPx, PAL } from '../pixel/pix.js';
 import { createSprites } from './sprites.js';
 import { onScreen, sortDrawList, createHitStop, planEffect } from './camera.js';
 
@@ -23,8 +27,26 @@ function safe(ctx, label, fn) {
   try { fn(); } catch (e) { warnOnce(label, e); } finally { ctx.restore(); }
 }
 
+/** Depth scale quantised to 2 steps for pixel art (ARCHITECTURE.md section 14). */
+export const pixelDepth = (s) => (s < 0.89 ? 0.85 : 1);
+const PIX_HAZ = { germ: 'green4', flour: 'white4', spill: 'blue3' };
+
+function makeBuffer(w, h) {
+  try {
+    if (typeof document !== 'undefined' && document.createElement) { const c = document.createElement('canvas'); c.width = w; c.height = h; if (c.getContext?.('2d')) return c; }
+    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  } catch { /* fall through */ }
+  return null;
+}
+
 export function createRenderer(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
+  let style = opts.style === 'pixel16' ? 'pixel16' : 'toon';
+  let buf = null, lctx = null;
+  function ensureBuf() {
+    if (!buf) { buf = (opts.makeBuffer ?? makeBuffer)(PVIEW.w, PVIEW.h); lctx = buf?.getContext('2d') ?? null; if (lctx) lctx.imageSmoothingEnabled = false; }
+    return !!lctx;
+  }
   const particles = createParticles({ seed: 4242, max: 300 });
   const shake = createShake({ maxPx: 14, decay: 2.4 });
   const flash = createFlash();
@@ -144,6 +166,86 @@ export function createRenderer(canvas, opts = {}) {
     }
   }
 
+
+  // ---- 16-bit path: everything below draws into the 384x216 buffer `g` with integer coordinates --------------------------
+  function pixShadow(g, p, rx) {
+    g.save(); g.globalAlpha = 0.38; g.fillStyle = PAL.ink0;
+    const ry = Math.max(1, Math.round(rx * 0.3));
+    for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.01))); g.fillRect(p.sx - w, p.sy + dy, w * 2, 1); }
+    g.restore();
+  }
+  function pixActor(g, a, id, isPlayer) {
+    const p = projectPx(a.x, a.y || 0, a.z ?? 150, camX), face = a.face < 0 ? -1 : 1, ch = getPChar(id), k = pixelDepth(p.s);
+    const args = { pose: a.pose || 'idle', phase: a.phase ?? 0, t: lastSnap?.t ?? 0, face: 1, flash: a.flash || 0, variant: a.variant, hp01: a.maxHp ? a.hp / a.maxHp : 1 };
+    safe(g, `pactor:${id}`, () => {
+      g.translate(p.sx, p.sy); g.scale(face * k, k);
+      if (isPlayer && a.inv > 0 && Math.floor((lastSnap?.t ?? 0) * 14) % 2 === 0) g.globalAlpha = 0.45;
+      if (a.pose === 'ko') g.globalAlpha *= Math.max(0.35, 1 - (a.phase ?? 0) * 0.65);
+      const flashing = args.flash > 0 && 'filter' in g;
+      if (flashing) g.filter = 'brightness(3) saturate(0.2)';
+      ch.draw(g, args);
+      if (flashing) g.filter = 'none';
+    });
+    if (!isPlayer && !a.boss && a.maxHp && a.hp < a.maxHp && a.hp > 0 && a.team !== 'ally' && !a.calm) {
+      const w = 16, x = p.sx - 8, y = p.sy - Math.round((ch.height || 46) * k) - 5;
+      g.fillStyle = PAL.ink0; g.fillRect(x - 1, y - 1, w + 2, 4); g.fillStyle = PAL.red3; g.fillRect(x, y, Math.max(0, Math.round(w * a.hp / a.maxHp)), 2);
+    }
+  }
+  function pixObj(g, label, p, def, args, flip = 1, fallback) {
+    safe(g, label, () => { g.translate(p.sx, p.sy); if (flip < 0) g.scale(-1, 1); if (def?.draw) def.draw(g, args); else fallback(g); });
+  }
+  function drawPixelFrame(snap, meta) {
+    const g = lctx;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.imageSmoothingEnabled = false;
+    const off = shake.offset(), ox = Math.round(off.x * 0.3), oy = Math.round(off.y * 0.3);
+    const st = getPStage(meta?.stage ?? snap.levelId ?? meta?.id), len = snap.length ?? meta?.length ?? 6000, t = snap.t;
+    g.save(); g.translate(ox, oy);
+    if (st.drawSky) safe(g, 'psky', () => st.drawSky(g, PVIEW, camX, t));
+    else { g.fillStyle = PAL.ink2; g.fillRect(0, 0, PVIEW.w, PVIEW.floorTop); }
+    for (const l of st.layers ?? []) safe(g, 'player-layer', () => l.draw(g, camX, PVIEW, t, len));
+    if (st.drawBackWall) safe(g, 'pwall', () => st.drawBackWall(g, camX, PVIEW, t, len));
+    if (st.drawFloor) safe(g, 'pfloor', () => st.drawFloor(g, camX, PVIEW, t, len));
+    else { g.fillStyle = PAL.ink4; g.fillRect(0, PVIEW.floorTop, PVIEW.w, PVIEW.h - PVIEW.floorTop); }
+    for (const h of snap.hazards ?? []) {
+      if (!onScreen(h.x, h.z, camX, 400)) continue;
+      const p = projectPx(h.x, 0, h.z, camX), r = Math.max(4, Math.round((h.r || 50) * 0.3 * p.s));
+      safe(g, 'phazard', () => { g.globalAlpha = 0.5; g.fillStyle = PAL[PIX_HAZ[h.kind]] ?? PAL.white3; const ry = Math.max(2, Math.round(r * 0.3));
+        for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(r * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.01))); g.fillRect(p.sx - w, p.sy + dy, w * 2, 1); } });
+    }
+    const list = [], P = snap.player;
+    if (P) list.push({ k: 'player', z: P.z ?? 150, y: P.y, o: P, x: P.x });
+    for (const a of snap.actors ?? []) list.push({ k: 'actor', z: a.z ?? 150, y: a.y, o: a, x: a.x });
+    for (const o of snap.props ?? []) list.push({ k: 'prop', z: o.z, y: 0, o, x: o.x });
+    for (const o of snap.pickups ?? []) list.push({ k: 'pickup', z: o.z, y: 0, o, x: o.x });
+    for (const o of snap.projectiles ?? []) list.push({ k: 'proj', z: o.z, y: o.y ?? 40, o, x: o.x });
+    const vis = list.filter((e) => onScreen(e.x, e.z, camX));
+    perf.entities = list.length; perf.drawn = vis.length;
+    for (const e of vis) {
+      const p = projectPx(e.x, 0, e.z, camX), k = Math.max(0.5, 1 - (e.o.y || 0) / 260);
+      if (e.k === 'player' || e.k === 'actor') pixShadow(g, p, Math.round((e.k === 'player' ? 11 : Math.max(8, (getPChar(e.o.id ?? 'ned').width || 18) * 0.5)) * k));
+      else if (e.k === 'prop') pixShadow(g, p, Math.round((PPROPS[e.o.kind]?.w ?? 40) * 0.4));
+      else if (e.k === 'proj') pixShadow(g, p, 4);
+    }
+    for (const e of sortDrawList(vis)) {
+      const o = e.o;
+      if (e.k === 'player') pixActor(g, o, o.id ?? 'ned', true);
+      else if (e.k === 'actor') pixActor(g, o, o.id, false);
+      else if (e.k === 'prop') pixObj(g, `pprop:${o.kind}`, projectPx(o.x, 0, o.z, camX), PPROPS[o.kind], { broken: !!o.broken, t, hp01: o.hp01 ?? 1 }, 1,
+        (c) => { c.fillStyle = PAL.brown3; c.fillRect(-9, o.broken ? -5 : -14, 18, o.broken ? 5 : 14); });
+      else if (e.k === 'pickup') {
+        const bob = Math.round(Math.sin((t + o.x * 0.01) * 4) * 1.5) + 2, p = projectPx(o.x, bob / 0.3, o.z, camX);
+        if (o.t != null && o.t < 1.5 && Math.floor(o.t * 10) % 2 === 1) continue;
+        pixObj(g, `ppick:${o.kind}`, p, PPICKUPS[o.kind], { t }, 1, (c) => { c.fillStyle = PAL.yellow3; c.fillRect(-4, -8, 8, 8); });
+      } else pixObj(g, `pproj:${o.kind}`, projectPx(o.x, o.y || 40, o.z, camX), PPROJECTILES[o.kind], { t, spin: t * 12 }, o.face < 0 || o.vx < 0 ? -1 : 1, (c) => { c.fillStyle = PAL.white4; c.fillRect(-2, -2, 4, 4); });
+    }
+    if (st.drawForeground) safe(g, 'pfg', () => st.drawForeground(g, camX, PVIEW, t, len));
+    g.restore();
+    // nearest-neighbour upscale to the main canvas
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(buf, 0, 0, PVIEW.w, PVIEW.h, 0, 0, VIEW.w, VIEW.h);
+    ctx.imageSmoothingEnabled = true;
+  }
+
   function draw(snapshot, levelMeta, dtReal = 1 / 60) {
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     resize();
@@ -160,6 +262,17 @@ export function createRenderer(canvas, opts = {}) {
     if (snapshot === snap) processFx(snap);
     particles.update(dt); shake.update(dt); flash.update(dt); popups.update(dt);
     camX = snap.cam?.x ?? 0;
+    if (style === 'pixel16' && ensureBuf()) {
+      drawPixelFrame(snap, levelMeta);
+      ctx.save(); particles.draw(ctx); ctx.restore();
+      popups.draw(ctx, (c, text, x, y, col) => {
+        c.font = 'bold 28px "Courier New", monospace'; c.textAlign = 'center'; c.lineWidth = 6; c.lineJoin = 'miter';
+        c.strokeStyle = PAL.ink0; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y);
+      });
+      flash.draw(ctx, VIEW.w, VIEW.h);
+      if (perf.enabled) drawPerf(ctx, perf);
+      return;
+    }
     const off = shake.offset(), stage = getStage(levelMeta?.stage ?? snap.levelId ?? levelMeta?.id);
     ctx.save();
     ctx.translate(off.x, off.y);
@@ -178,7 +291,7 @@ export function createRenderer(canvas, opts = {}) {
     const vis = list.filter((e) => onScreen(e.x, e.z, camX));
     perf.entities = list.length; perf.drawn = vis.length;
     for (const e of vis) {
-      if (e.k === 'player' || e.k === 'actor') drawShadow(e.x, e.o.y, e.z, (e.k === 'player' ? 34 : Math.max(24, (getChar(e.o.id ?? 'ned').width || 60) * 0.55)) * ACTOR_SCALE, camX);
+      if (e.k === 'player' || e.k === 'actor') drawShadow(e.x, e.o.y, e.z, (e.k === 'player' ? 34 : Math.max(24, ((c => c.variantWidth?.[e.o.variant] ?? c.width)(getChar(e.o.id ?? 'ned')) || 60) * 0.55)) * ACTOR_SCALE, camX);
       else if (e.k === 'prop') drawShadow(e.x, 0, e.z, (PROPS[e.o.kind]?.w ?? 60) * 0.55 * OBJECT_SCALE, camX);
       else if (e.k === 'proj') drawShadow(e.x, e.y, e.z, 12 * OBJECT_SCALE, camX);
     }
@@ -209,7 +322,7 @@ export function createRenderer(canvas, opts = {}) {
   }
 
   resize();
-  return { draw, resize, onEvent, perf, ctx, depthScale, get camX() { return camX; } };
+  return { draw, resize, onEvent, perf, ctx, depthScale, get style() { return style; }, setStyle(v) { style = v === 'pixel16' ? 'pixel16' : 'toon'; }, get camX() { return camX; } };
 }
 
 export function drawPerf(ctx, perf) {

@@ -9,8 +9,7 @@ import {
   waveCreate, waveTrigger, waveDue, waveCleared, waveAllDone, dlgCreate, dlgPush, dlgStep, dlgCurrent, projSpawn, projStep, projHits,
   propCreate, propHit, pickupNear, hazardCreate, hazardStep, hazardContains,
 } from '../lib/brawler25d.js';
-import * as LEVEL_INDEX from '../levels/index.js'; // namespace import: tools/check-imports.mjs mis-strips the generated header comment of index.js (`src/levels/*.json` opens a block comment)
-const LEVELS = LEVEL_INDEX.LEVELS;
+import { LEVELS } from '../levels/index.js';
 import { TUNING, HERO, ASSIST, PICKUP, ENEMIES, enemyDef, STYLE_MOVES } from './roster.js';
 
 // Inline fallback level (used when src/levels/index.js has no l01-pharmacy). Same schema as src/levels/<id>.json.

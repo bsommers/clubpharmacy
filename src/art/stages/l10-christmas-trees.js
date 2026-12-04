@@ -15,6 +15,22 @@ function tree(ctx, x, base, h, col, snow) {
     if (snow) poly(ctx, [x - tw * 0.16, y0 - th * 0.55, x + tw * 0.16, y0 - th * 0.55, x, y0 - th], 'rgba(235,245,255,0.85)'); }
   box(ctx, x - 5, base - h * 0.28, 10, h * 0.28, '#5a3a22', INK, 2);
 }
+// Far silhouette row: same geometry as tree(), batched into 3 paths (fill, ink outline, snow caps) instead of ~8 draw calls per tree.
+function forest(ctx, camX, s, period, margin, base, h0, hVar, seed, col) {
+  const tris = [], snow = [], trunks = [];
+  eachTile(camX, s, period, margin, (x, i) => {
+    const h = h0 + hash(i, seed) * hVar, w = h * 0.5;
+    for (let k = 0; k < 3; k++) { const y0 = base - h * (0.28 + k * 0.3), tw = w * (1 - k * 0.28), th = h * 0.42;
+      tris.push(x - tw / 2, y0, x + tw / 2, y0, x, y0 - th); snow.push(x - tw * 0.16, y0 - th * 0.55, x + tw * 0.16, y0 - th * 0.55, x, y0 - th); }
+    trunks.push(x - 5, base - h * 0.28, 10, h * 0.28);
+  });
+  ctx.beginPath(); for (let i = 0; i < tris.length; i += 6) { ctx.moveTo(tris[i], tris[i + 1]); ctx.lineTo(tris[i + 2], tris[i + 3]); ctx.lineTo(tris[i + 4], tris[i + 5]); ctx.closePath(); }
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); for (let i = 0; i < snow.length; i += 6) { ctx.moveTo(snow[i], snow[i + 1]); ctx.lineTo(snow[i + 2], snow[i + 3]); ctx.lineTo(snow[i + 4], snow[i + 5]); ctx.closePath(); }
+  ctx.fillStyle = 'rgba(235,245,255,0.85)'; ctx.fill();
+  ctx.beginPath(); for (let i = 0; i < trunks.length; i += 4) ctx.rect(trunks[i], trunks[i + 1], trunks[i + 2], trunks[i + 3]);
+  ctx.fillStyle = '#5a3a22'; ctx.fill(); ctx.stroke();
+}
 const LIGHT = ['#ff4040', '#ffd24a', '#5aff7a', '#58b8ff'];
 function stringLights(ctx, camX, s, y, sag, t) {
   eachTile(camX, s, 180, 20, (sx, i) => {
@@ -30,7 +46,7 @@ export const STAGE = makeStage({
   id: 'l10-christmas-trees', name: 'christmas tree lot', palette: { wall: '#1c2c5c', floor: '#3a3e4c', accent: '#2f9a4a', trim: '#0c1020' },
   drawSky(ctx, view, camX, t) {
     ctx.fillStyle = sky(ctx); ctx.fillRect(0, 0, VIEW.w, FL + 4);
-    for (let i = 0; i < 70; i++) { const x = (hash(i, 1) * 1400 - camX * 0.04 + 1400) % 1280, y = hash(i, 2) * 260, tw = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.fillStyle = `rgba(255,255,230,${0.35 + 0.5 * tw})`; ctx.fillRect(x, y, 2, 2); }
+    ctx.fillStyle = '#ffffe6'; for (let i = 0; i < 70; i++) { const x = (hash(i, 1) * 1400 - camX * 0.04 + 1400) % 1280, y = hash(i, 2) * 260, tw = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = 0.35 + 0.5 * tw; ctx.fillRect(x, y, 2, 2); } ctx.globalAlpha = 1;
     const mx = ((900 - camX * 0.03) % 1500 + 1500) % 1500 - 100; circ(ctx, mx, 90, 38, '#f4f0d0'); circ(ctx, mx + 12, 82, 36, '#0e1638');
   },
   layers: [
