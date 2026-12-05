@@ -9,6 +9,14 @@ fights through 13 departments to the loading docks, and cures patients with pres
 A 2.5D side-scrolling beat-'em-up that runs in the browser. Zero dependencies, ES modules, Canvas2D cartoon vectors drawn at
 runtime, procedural WebAudio sound. Mams Club is an original parody: no real brands, logos or superhero emblems.
 
+## Demo video
+
+About 80 seconds of the built-in bot playing: boss fights and store announcements, in both art styles.
+
+[![Demo video: Ned fights Perring Parkway Pete at the loading docks](docs/media/demo-poster.png)](docs/media/demo.mp4)
+
+[Watch the MP4](docs/media/demo.mp4) (or the [WebM](docs/media/demo.webm)). Re-record it with `node tools/record-demo.mjs --jobs 8 --segments "l01-pharmacy:toon:12@21,..." --out docs/media/demo.mp4`; `@N` lets the level run N game-seconds before recording starts.
+
 <!-- screenshots -->
 ## Screenshots
 

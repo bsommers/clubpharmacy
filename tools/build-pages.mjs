@@ -98,6 +98,7 @@ export async function buildPages(out = join(ROOT, 'out/pages')) {
     .filter((f) => !SKIP_MD.has(f));
   for (const f of mdFiles) cp(join(ROOT, f), join(out, 'md', f));
   cp(join(ROOT, 'docs/screens'), join(out, 'md/docs/screens')); // README image links resolve
+  if (existsSync(join(ROOT, 'docs/media'))) { cp(join(ROOT, 'docs/media'), join(out, 'media')); cp(join(ROOT, 'docs/media'), join(out, 'md/docs/media')); } // demo video (site + README links)
   return { out, mdFiles };
 }
 

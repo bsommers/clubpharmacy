@@ -2,35 +2,42 @@
 // Gameplay demo recorder: headless Chrome (CDP Page.startScreencast) -> constant-fps resample -> ffmpeg, 0.4 s crossfades.
 // The game has no frame-step hook (it runs on rAF), so capture is realtime; frames are resampled to a fixed fps by timestamp.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const HELP = `usage: node tools/record-demo.mjs --segments "level:style:seconds,..." --out FILE.mp4 [options]
   --url PATH         game url (default "/index.html?autostart=1&bot=1&seed=1"); &level= and &style= are added per segment
-  --segments LIST    level:style:seconds, e.g. l01-pharmacy:toon:14,l07-rotisserie:pixel16:12 (style toon|pixel16)
+  --segments LIST    level:style:seconds[@start], e.g. l01-pharmacy:toon:14,l07-rotisserie:pixel16:12@50 (style toon|pixel16);
+                     @start = seconds the level runs unrecorded before recording begins
+  --jobs N           record N segments in parallel, each in its own headless Chrome (default 1)
   --fps N            output frame rate (default 30)      --size WxH   (default 1280x720)
   --out FILE         output .mp4 (H.264 yuv420p, faststart, CRF 23)   [--webm]  also write FILE.webm
-  --poster FILE.png  write a poster frame                [--title-card "text"]  caption over the first 2.5 s
+  --poster FILE.png  write a poster frame (--poster-at S: time in s, default min(half, 8))
+                 [--title-card "text"]  caption over the first 2.5 s
   --fade S           crossfade seconds (default 0.4)     --chrome PATH   chrome binary`;
 
 export function parseSegments(s) {
   if (!s) throw new Error('--segments is required');
   return s.split(',').map(x => x.trim()).filter(Boolean).map(part => {
-    const [level, style, secs] = part.split(':');
+    const [level, style, rest, ...extra] = part.split(':');
+    if (extra.length) throw new Error(`too many fields in "${part}"`);
+    const [secs, startStr, ...more] = (rest ?? '').split('@');
+    if (more.length) throw new Error(`bad @start in "${part}"`);
     const seconds = Number(secs);
+    const start = startStr === undefined ? 0 : Number(startStr);
+    if (startStr !== undefined && !(startStr !== '' && start >= 0 && start <= 600)) throw new Error(`bad @start in "${part}"`);
     if (!/^l\d{2}[\w-]*$/.test(level ?? '')) throw new Error(`bad segment level in "${part}"`);
     if (style !== 'toon' && style !== 'pixel16') throw new Error(`bad style in "${part}" (toon|pixel16)`);
     if (!(seconds > 0 && seconds <= 600)) throw new Error(`bad seconds in "${part}"`);
-    return { level, style, seconds };
+    return { level, style, seconds, start };
   });
 }
 
 export function parseArgs(argv) {
   const o = { url: '/index.html?autostart=1&bot=1&seed=1', fps: 30, size: '1280x720', fade: 0.4, webm: false };
   const flags = new Set(['webm', 'help']);
-  const known = new Set(['url', 'segments', 'fps', 'size', 'out', 'webm', 'poster', 'titleCard', 'fade', 'chrome', 'help']);
+  const known = new Set(['url', 'segments', 'fps', 'size', 'out', 'webm', 'poster', 'posterAt', 'titleCard', 'fade', 'chrome', 'jobs', 'help']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) throw new Error('unexpected argument ' + a);
@@ -42,7 +49,8 @@ export function parseArgs(argv) {
     else { v ??= argv[++i]; if (v === undefined) throw new Error(`--${k} needs a value`); o[k] = v; }
   }
   if (o.help) return o;
-  o.fps = Number(o.fps); o.fade = Number(o.fade);
+  o.fps = Number(o.fps); o.fade = Number(o.fade); o.jobs = o.jobs === undefined ? 1 : Number(o.jobs);
+  if (!(Number.isInteger(o.jobs) && o.jobs >= 1 && o.jobs <= 32)) throw new Error('bad --jobs');
   if (!(o.fps >= 1 && o.fps <= 120)) throw new Error('bad --fps');
   if (!(o.fade >= 0 && o.fade < 5)) throw new Error('bad --fade');
   const m = /^(\d+)x(\d+)$/.exec(o.size);
@@ -91,7 +99,15 @@ function ffmpeg(args, input) {
   });
 }
 
-async function recordSegment(page, base, seg, o) {
+async function recordSegment(chromeBin, base, seg, o, idx) {
+  const profile = fs.mkdtempSync(path.join(o.tmp, `profile-${idx}-`));
+  const page = await openPage(chromeBin, profile, o.W, o.H);
+  try { return await recordOn(page, base, seg, o, idx); } finally { page.close(); }
+}
+
+async function recordOn(page, base, seg, o, idx) {
+  await page.send('Page.enable'); await page.send('Runtime.enable');
+  await page.send('Emulation.setDeviceMetricsOverride', { width: o.W, height: o.H, deviceScaleFactor: 1, mobile: false });
   const u = new URL(base + (base.includes('?') ? '&' : '?') + `level=${seg.level}&style=${seg.style}`);
   const frames = [];
   await page.send('Page.navigate', { url: u.href });
@@ -100,6 +116,14 @@ async function recordSegment(page, base, seg, o) {
     if (r.result?.value) break; await sleep(100);
   }
   await sleep(300);
+  // Unrecorded lead-in: wait for the game's own sim clock (window.__game.t, seconds) so parallel/slow runs still hit the same moment.
+  // Wall-clock cap of 4x + 30 s keeps a stalled page from hanging; an ended game (outcome set) stops the wait too.
+  const deadline = Date.now() + seg.start * 4000 + 30000;
+  while (seg.start > 0 && Date.now() < deadline) {
+    const r = await page.send('Runtime.evaluate', { expression: '({ t: window.__game?.t ?? 0, over: !!window.__game?.outcome })', returnByValue: true }).catch(() => ({}));
+    if (r.result?.value && (r.result.value.t >= seg.start || r.result.value.over)) break;
+    await sleep(100);
+  }
   let t0 = null;
   page.on((m, p) => {
     if (m !== 'Page.screencastFrame') return;
@@ -111,7 +135,7 @@ async function recordSegment(page, base, seg, o) {
   await sleep(seg.seconds * 1000 + 200);
   await page.send('Page.stopScreencast');
   if (!frames.length) throw new Error(`no frames captured for ${seg.level}`);
-  const out = path.join(o.tmp, `seg-${seg.level}-${seg.style}-${o.idx}.mp4`);
+  const out = path.join(o.tmp, `seg-${seg.level}-${seg.style}-${idx}.mp4`);
   const n = Math.round(seg.seconds * o.fps);
   await ffmpeg(['-f', 'image2pipe', '-framerate', String(o.fps), '-c:v', 'mjpeg', '-i', '-', '-vf', `scale=${o.W}:${o.H}:force_original_aspect_ratio=decrease,pad=${o.W}:${o.H}:(ow-iw)/2:(oh-ih)/2,format=yuv420p`,
     '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-r', String(o.fps), out], stdin => {
@@ -130,18 +154,20 @@ async function main() {
   const chromeBin = o.chrome ?? ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].map(n => ['/usr/bin/', '/usr/local/bin/'].map(d => d + n).find(p => fs.existsSync(p))).find(Boolean);
   if (!chromeBin || !fs.existsSync(chromeBin)) { console.error('record-demo: Chrome/Chromium not found (use --chrome PATH)'); return 1; }
   const { startStatic, REPO_ROOT } = await import('./serve.mjs');
-  o.tmp = fs.mkdtempSync(path.join(process.env.SCRATCH || os.tmpdir(), 'demo-'));
-  const profile = fs.mkdtempSync(path.join(o.tmp, 'profile-'));
-  let srv, page;
+  const outRoot = path.join(REPO_ROOT, 'out'); fs.mkdirSync(outRoot, { recursive: true });
+  o.tmp = fs.mkdtempSync(path.join(outRoot, 'demo-tmp-'));
+  let srv;
   try {
     let base = o.url;
     if (!/^[a-z][a-z0-9+.-]*:/i.test(base)) { srv = await startStatic({ root: REPO_ROOT, port: 0 }); base = srv.url + (base.startsWith('/') ? '' : '/') + base; }
-    page = await openPage(chromeBin, profile, o.W, o.H);
-    await page.send('Page.enable'); await page.send('Runtime.enable');
-    await page.send('Emulation.setDeviceMetricsOverride', { width: o.W, height: o.H, deviceScaleFactor: 1, mobile: false });
-    const clips = [];
-    for (const [i, seg] of o.segs.entries()) { o.idx = i; console.error(`recording ${seg.level} (${seg.style}, ${seg.seconds}s)`); clips.push(await recordSegment(page, base, seg, o)); }
-    page.close(); page = null;
+    const clips = new Array(o.segs.length); let next = 0;
+    const worker = async () => { // each job drives its own Chrome (own profile dir); the static server is shared
+      for (let i = next++; i < o.segs.length; i = next++) {
+        const seg = o.segs[i]; console.error(`recording ${seg.level} (${seg.style}, ${seg.seconds}s${seg.start ? ` @${seg.start}` : ''})`);
+        clips[i] = await recordSegment(chromeBin, base, seg, o, i);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(o.jobs, o.segs.length) }, worker));
     // chain xfade: offset_k = sum(d_0..d_k) - fade*(k+1)
     const inputs = clips.flatMap(c => ['-i', c]); const f = o.fade; let filt = '', acc = o.segs[0].seconds, last = '0:v';
     for (let k = 1; k < clips.length; k++) {
@@ -153,11 +179,11 @@ async function main() {
     fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true });
     await ffmpeg([...inputs, '-filter_complex', filt, '-map', '[vout]', '-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-r', String(o.fps), '-an', o.out]);
     if (o.webm) await ffmpeg(['-i', o.out, '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', '-an', o.out.replace(/\.mp4$/, '.webm')]);
-    if (o.poster) { fs.mkdirSync(path.dirname(path.resolve(o.poster)), { recursive: true }); await ffmpeg(['-ss', String(Math.min(acc / 2, 8)), '-i', o.out, '-frames:v', '1', o.poster]); }
+    if (o.poster) { fs.mkdirSync(path.dirname(path.resolve(o.poster)), { recursive: true }); await ffmpeg(['-ss', String(o.posterAt === undefined ? Math.min(acc / 2, 8) : Math.min(Number(o.posterAt), acc - 0.1)), '-i', o.out, '-frames:v', '1', o.poster]); }
     console.log(JSON.stringify({ ok: true, out: o.out, seconds: +acc.toFixed(2), segments: o.segs.length }));
     return 0;
   } catch (e) { console.error('record-demo: ' + (e.message ?? e)); return 1; }
-  finally { page?.close(); try { await srv?.close(); } catch {} fs.rmSync(o.tmp, { recursive: true, force: true }); }
+  finally { try { await srv?.close(); } catch {} fs.rmSync(o.tmp, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { process.exitCode = await main(); process.exit(process.exitCode); }
