@@ -13,6 +13,7 @@
     "smoke:web": "bash tools/smoke_web.sh $PWD/dist/$npm_package_name.html",
     "smoke:desktop": "sh tools/desktop/smoke_linux.sh",
     "tracker": "TRACKER_ROOT=$PWD node tools/swarm-tracker/dashboard/server.mjs",
+    "tracker:record": "TRACKER_ROOT=$PWD TRACKER_URL=\"${TRACKER_URL:-http://127.0.0.1:${TRACKER_PORT:-4780}/?poll&rec=1}\" node tools/swarm-tracker/bin/recorder.mjs",
     "plan": "TRACKER_ROOT=$PWD node tools/swarm-tracker/bin/swarm-plan.mjs",
     "test": "node scripts/test.mjs",
     "demo:video": "node tools/record-demo.mjs --segments l01-pharmacy:toon:8,l03-cafe:pixel16:8,l05-specials:toon:8,l07-rotisserie:pixel16:8,l08-bakery:toon:8,l10-christmas-trees:pixel16:8,l12-bathrooms:toon:8,l13-loading-docks:pixel16:8 --out out/video/demo.mp4 --poster out/video/demo-poster.png",
