@@ -13,6 +13,7 @@
     "smoke:web": "bash tools/smoke_web.sh $PWD/dist/$npm_package_name.html",
     "smoke:desktop": "sh tools/desktop/smoke_linux.sh",
     "tracker": "TRACKER_ROOT=$PWD node tools/swarm-tracker/dashboard/server.mjs",
+    "tracker:record": "TRACKER_ROOT=$PWD TRACKER_URL=\"${TRACKER_URL:-http://127.0.0.1:${TRACKER_PORT:-4780}/?poll&rec=1}\" node tools/swarm-tracker/bin/recorder.mjs",
     "plan": "TRACKER_ROOT=$PWD node tools/swarm-tracker/bin/swarm-plan.mjs",
     "test": "node scripts/test.mjs",
     "demo:video": "node tools/record-demo.mjs --jobs 8 --title-card 'Mams Club: Ned the Pharmacist' --segments l01-pharmacy:toon:9,l01-pharmacy:toon:12@21,l03-cafe:pixel16:8@25,l07-rotisserie:toon:12@52,l05-specials:pixel16:12@72,l10-christmas-trees:toon:8@35,l12-bathrooms:pixel16:10@35,l13-loading-docks:toon:14@109 --out docs/media/demo.mp4 --webm",
