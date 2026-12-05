@@ -102,6 +102,16 @@ export function createBot({ skill = 1, seed = 1 } = {}) {
       // align lane, approach, punch
       out.dz = adz > 6 ? Math.max(-1, Math.min(1, dz / 10)) : 0;
       const want = tgt.boss || ENEMIES[tgt.id]?.reach > 90 ? reach * 0.8 : reach * 0.62;
+      if (tgt.boss && sn.cam.locked) {
+        // Boss fight: stand on the screen-centre side of the boss (left of it when it sits right of centre) and never push past it into the frame edge.
+        const centre = sn.cam.x + 640, side = tgt.x > centre ? -1 : 1, spot = tgt.x + side * want;
+        const err = spot - P.x;
+        if (Math.abs(err) > 8) out.dx = sgn(err) * Math.min(1, Math.abs(err) / 30);
+        else out.dx = 0.06 * sgn(dx);
+        if (P.state === 'attack') out.dx = 0.06 * sgn(dx);
+        if (adx <= reach + 8 && adz <= 14 && P.face === sgn(dx)) out.attack = tog || P.state === 'attack';
+        return out;
+      }
       if (adx > want + 6) out.dx = sgn(dx); else if (adx < want - 30 && adx < 40) out.dx = -sgn(dx) * 0.4; else out.dx = 0.06 * sgn(dx);
       if (P.state === 'attack') out.dx = 0.06 * sgn(dx);
       // ranged foes far away: close in fast

@@ -28,7 +28,8 @@ function safe(ctx, label, fn) {
 }
 
 /** Depth scale quantised to 2 steps for pixel art (ARCHITECTURE.md section 14). */
-export const pixelDepth = (s) => (s < 0.89 ? 0.85 : 1);
+const PIX_BOSS_SCALE = { 'tripper-dipper': 1.6, pete: 1.25 };
+export const pixelDepth =(s) => (s < 0.89 ? 0.85 : 1);
 const PIX_HAZ = { germ: 'green4', flour: 'white4', spill: 'blue3' };
 
 function makeBuffer(w, h) {
@@ -196,7 +197,9 @@ export function createRenderer(canvas, opts = {}) {
     const p = projectPx(a.x, a.y || 0, a.z ?? 150, camX), face = a.face < 0 ? -1 : 1, ch = getPChar(id), k = pixelDepth(p.s);
     const args = { pose: a.pose || 'idle', phase: a.phase ?? 0, t: lastSnap?.t ?? 0, face: 1, flash: a.flash || 0, variant: a.variant, hp01: a.maxHp ? a.hp / a.maxHp : 1 };
     safe(g, `pactor:${id}`, () => {
-      g.translate(p.sx, p.sy); g.scale(face * k, k);
+      // bosses drawn from a small shared sprite (l09 Tripper Dipper 39 px, l13 Pete's forklift cage) are scaled up to read as bosses (pixel16 only)
+      const bk = a.boss ? (PIX_BOSS_SCALE[id] ?? 1) : 1;
+      g.translate(p.sx, p.sy); g.scale(face * k * bk, k * bk);
       if (isPlayer && a.inv > 0 && Math.floor((lastSnap?.t ?? 0) * 14) % 2 === 0) g.globalAlpha = 0.45;
       if (a.pose === 'ko') g.globalAlpha *= Math.max(0.35, 1 - (a.phase ?? 0) * 0.65);
       const flashing = args.flash > 0 && 'filter' in g;

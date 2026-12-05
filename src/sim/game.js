@@ -253,6 +253,14 @@ function updateFoe(s, f, dt, slots) {
     default: break;
   }
   if (f.x < s.cam.x + 30) f.x = s.cam.x + 30; else if (f.x > s.cam.x + VIEW_W - 30) f.x = s.cam.x + VIEW_W - 30;
+  if (def.boss) { // pinned against the keep-in-frame line: step back toward centre so the boss is never visibly stuck
+    const edge = s.cam.x + VIEW_W * BOSS_EDGE_FRAC, home = s.cam.x + VIEW_W * BOSS_HOME_FRAC;
+    if (f.x >= edge - 2) f.retreat = true;
+    if (f.retreat) {
+      if (f.x <= home) f.retreat = false;
+      else { f.x = Math.max(home, f.x - def.speed * s.mods.speed * f.speedMul * dt); f.moving = true; f.face = sign(P.x - f.x) || f.face; return; }
+    }
+  }
   if (P.state === 'ko') return;
   const dist = P.x - f.x, adx = Math.abs(dist), dzv = Math.abs(P.z - f.z), side = sign(dist) || f.face;
   f.face = side;
@@ -537,7 +545,7 @@ export function step(s, dt, input) {
   if (s.cam.go && s.wd.i >= s.wd.waves.length && !s.cam.locked) { /* GO persists until the end of the level */ s.cam.goFrom = Math.min(s.cam.goFrom, s.cam.x); }
 }
 /** Boss fight framing: while the wave lock holds, slide the locked window toward the Ned/boss midpoint (bounded, smoothed, deterministic). */
-const BOSS_CAM_RANGE = 480, BOSS_EDGE_FRAC = 0.8, BOSS_CAM_SPEED = 260, BOSS_MAX_FRAC = 0.7;
+const BOSS_CAM_RANGE = 480, BOSS_EDGE_FRAC = 0.8, BOSS_HOME_FRAC = 0.7,BOSS_CAM_SPEED = 260, BOSS_MAX_FRAC = 0.7;
 function bossCamera(s, dt) {
   const c = s.cam;
   if (!c.locked) { s.bossOff = 0; return; }
