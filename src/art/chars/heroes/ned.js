@@ -82,12 +82,12 @@ function torso(ctx, env) {
   rrect(ctx, -15, hipY + 4, 10, 13, 2, COAT_SH, { line: 1.8 });
   rrect(ctx, 8, hipY + 4, 10, 13, 2, COAT_SH, { line: 1.8 });
   // clip-on name badge, his right chest: blue band, white body, green strip, no text
-  ctx.beginPath(); ctx.moveTo(-10, shY + 7); ctx.lineTo(-10, shY + 12); ctx.lineWidth = 1.8; ctx.strokeStyle = '#8c929c'; ctx.stroke();
-  rrect(ctx, -17.5, shY + 12, 15, 10, 1, '#fff', { line: 1.4 });
-  ctx.fillStyle = '#2a64b8'; ctx.fillRect(-16.8, shY + 12.7, 13.6, 2);
-  ctx.fillStyle = '#58a63c'; ctx.fillRect(-16.8, shY + 20.4, 13.6, 1.2);
-  ctx.save(); ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
-  ctx.fillText('Ned', -10, shY + 17.8, 12.6); ctx.restore();
+  // flush on the coat (about 2x the old area): white body, thin blue top band, bold "Ned" filling the white
+  ctx.beginPath(); ctx.moveTo(-8, shY + 6); ctx.lineTo(-8, shY + 11); ctx.lineWidth = 1.8; ctx.strokeStyle = '#8c929c'; ctx.stroke();
+  rrect(ctx, -17.5, shY + 11, 21, 14, 1, '#fff', { line: 1.4 });
+  ctx.fillStyle = '#2a64b8'; ctx.fillRect(-16.8, shY + 11.7, 19.6, 2.2);
+  ctx.save(); ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+  ctx.fillText('Ned', -7, shY + 19.6, 18.6); ctx.restore();
   // waist shadow
   ctx.beginPath(); ctx.moveTo(-19, hipY + 3); ctx.lineTo(21, hipY + 3); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.stroke();
 }

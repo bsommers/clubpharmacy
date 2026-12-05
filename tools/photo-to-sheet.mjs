@@ -224,6 +224,18 @@ function paintText(img, m) {
 
 /** "post" text masks: same rect/cell in source px, but stamped crisp on the styled sheet-resolution figure (1 font px = round(cell*k) px). */
 export function paintPost(fig, masks, k) {
+  for (const m of masks) if (m.post && m.bitmap) {
+    // crisp sticker: m.bitmap = {px, pal:{char:#colour}, rows:[...]}; each char is px x px sheet pixels, origin snapped to the px grid
+    const { px = 1, pal, rows } = m.bitmap, x0 = px * Math.round((m.x * k) / px), y0 = px * Math.round((m.y * k) / px);
+    rows.forEach((row, gy) => [...row].forEach((ch, gx) => {
+      if (!pal[ch]) return;
+      const [r, g, b] = hex(pal[ch]);
+      for (let y = y0 + gy * px; y < y0 + (gy + 1) * px; y++) for (let x = x0 + gx * px; x < x0 + (gx + 1) * px; x++) {
+        if (x < 0 || y < 0 || x >= fig.w || y >= fig.h) continue;
+        const i = (y * fig.w + x) * 4; fig.data[i] = r; fig.data[i + 1] = g; fig.data[i + 2] = b; fig.data[i + 3] = 255;
+      }
+    }));
+  }
   for (const m of masks) if (m.post && m.text != null) {
     const cell = Math.max(1, Math.round((m.cell ?? 10) * k));
     paintText(fig, { ...m, x: Math.round(m.x * k), y: Math.round(m.y * k), w: Math.round(m.w * k), h: Math.round(m.h * k), cell, font: 'plain' });

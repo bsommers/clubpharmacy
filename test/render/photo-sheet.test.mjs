@@ -51,8 +51,11 @@ test('validateRig accepts the shipped rig and rejects broken ones', () => {
 
 test('rig carries the branding masks (embroidery painted out, plain badge, no name)', () => {
   assert.ok(rig.masks.length >= 5);
-  const colours = rig.masks.map((m) => m.colour);
-  assert.ok(colours.includes('#2a64b8') && colours.includes('#5fb83a') && colours.includes('#ffffff'));
+  const badge = rig.masks.find((m) => m.bitmap);
+  assert.ok(badge && badge.post, 'badge is a crisp post-stamped bitmap');
+  const pal = Object.values(badge.bitmap.pal);
+  assert.ok(pal.includes('#2a64b8') && pal.includes('#ffffff') && pal.includes('#1a1a1a'));
+  assert.ok(badge.bitmap.rows.length >= 12 && badge.bitmap.rows.every((r) => r.length === badge.bitmap.rows[0].length), 'rect bitmap, letters >= 6 sheet px tall');
   assert.ok(!JSON.stringify(rig).match(/ted|club/i) || /_doc/.test(JSON.stringify(rig))); // no brand text anywhere in the rig
 });
 
