@@ -230,13 +230,13 @@ function updateFoe(s, f, dt, slots) {
   const landed = stepKinematics(f, dt, ENV); void landed;
   f.cd -= dt; if (f.knockImm > 0) f.knockImm -= dt; if (f.sumT > 0) f.sumT -= dt;
   f.moving = false;
-  if (def.boss && f.state !== 'enter' && f.state !== 'ko') f.x = clamp(f.x, s.cam.x + 110, s.cam.x + VIEW_W - 110); // knockdowns never fling the boss out of frame
+  if (def.boss && f.state !== 'enter') f.x = clamp(f.x, s.cam.x + 110, s.cam.x + VIEW_W * BOSS_EDGE_FRAC); // knockdowns/ko slides never fling the boss out of frame or hard against the right edge
   switch (f.state) {
     case 'enter': {
       const dir = f.x < s.cam.x + VIEW_W / 2 ? 1 : -1;
       f.face = dir; f.x += dir * def.speed * 1.5 * dt; f.moving = true;
       const em = def.boss ? 110 : 60;
-      if (f.x > s.cam.x + em && f.x < s.cam.x + VIEW_W - em) {
+      if (f.x > s.cam.x + em && f.x < s.cam.x + (def.boss ? VIEW_W * BOSS_EDGE_FRAC : VIEW_W - em)) {
         f.entered = true;
         if (def.boss) { setState(f, 'taunt', 0.9); f.inv = 0.9; } else setState(f, 'idle', 0);
       }
@@ -537,15 +537,16 @@ export function step(s, dt, input) {
   if (s.cam.go && s.wd.i >= s.wd.waves.length && !s.cam.locked) { /* GO persists until the end of the level */ s.cam.goFrom = Math.min(s.cam.goFrom, s.cam.x); }
 }
 /** Boss fight framing: while the wave lock holds, slide the locked window toward the Ned/boss midpoint (bounded, smoothed, deterministic). */
-const BOSS_CAM_RANGE = 260, BOSS_CAM_SPEED = 260;
+const BOSS_CAM_RANGE = 480, BOSS_EDGE_FRAC = 0.8, BOSS_CAM_SPEED = 260, BOSS_MAX_FRAC = 0.7;
 function bossCamera(s, dt) {
   const c = s.cam;
   if (!c.locked) { s.bossOff = 0; return; }
-  const boss = s.foes.find((f) => f.boss && f.team === 'foe' && f.state !== 'ko' && !f.dead);
-  const maxOff = Math.max(0, Math.min(BOSS_CAM_RANGE, c.maxX - c.lockLo));
+  const boss = s.foes.find((f) => f.boss && f.team === 'foe' && !f.dead);
+  const maxOff = BOSS_CAM_RANGE; // arenas sit at the end of the level: the boss camera may overscroll past maxX (backdrops tile)
   let target = 0;
-  if (boss && boss.entered) target = clamp((s.p.x + boss.x) / 2 - VIEW_W / 2 - c.lockLo, 0, maxOff);
-  else if (boss) target = maxOff; // boss still walking in from the right: look toward the entrance
+  // midpoint framing, biased so the boss never sits past ~70 % across the screen
+  if (boss && boss.entered) target = clamp(Math.max((s.p.x + boss.x) / 2 - VIEW_W / 2, boss.x - VIEW_W * BOSS_MAX_FRAC) - c.lockLo, 0, maxOff);
+  else if (boss) target = clamp(boss.x - VIEW_W * BOSS_MAX_FRAC - c.lockLo, 0, maxOff); // boss still walking in from the right: ease toward the entrance
   const off = s.bossOff ?? 0;
   s.bossOff = off + clamp(target - off, -BOSS_CAM_SPEED * dt, BOSS_CAM_SPEED * dt);
   c.x = c.lockLo + s.bossOff; c.lockHi = c.x + VIEW_W;

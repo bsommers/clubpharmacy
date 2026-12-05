@@ -179,7 +179,12 @@ export function createHud() {
       const k = comboScale(c, comboT);
       // right-aligned directly under the score panel (panel bottom y=68); the boss plate ends at x=1004
       ctx.save(); ctx.translate(VIEW.w - 24, 106); ctx.scale(k, k);
-      text(ctx, `${c} HIT COMBO!`, 0, 0, 28, c >= 6 ? '#ff6b6b' : GOLD, 'right'); ctx.restore();
+      const label = `${c} HIT COMBO!`, pw = Math.round(label.length * 17.5 + 28);
+      // subtle dark backing pill so backdrop signage never fights the combo text
+      ctx.fillStyle = PIXEL ? PAL.ink0 : 'rgba(10,16,34,0.62)';
+      if (PIXEL) { ctx.globalAlpha = 0.7; ctx.fillRect(14 - pw, -30, pw, 42); ctx.globalAlpha = 1; }
+      else { ctx.beginPath(); ctx.roundRect(14 - pw, -30, pw, 42, 21); ctx.fill(); }
+      text(ctx, label, 0, 0, 28, c >= 6 ? '#ff6b6b' : GOLD, 'right'); ctx.restore();
     }
   }
 
